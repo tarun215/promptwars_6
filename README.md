@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SmogShield AI 🌬️
 ### GenAI-Powered Winter Smog & Urban Air Pollution Community Navigator
 
@@ -165,3 +166,6 @@ npm test
 ```bash
 npm run build
 ```
+=======
+# promptwars_6
+>>>>>>> f8da25051f8f1350a6e025434c36af482146e934
