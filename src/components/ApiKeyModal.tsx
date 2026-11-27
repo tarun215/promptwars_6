@@ -5,10 +5,11 @@ import { getAppConfig, setCustomApiKey } from '../services/config';
 interface ApiKeyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onKeySaved: () => void;
+  onSaved?: () => void;
+  onKeySaved?: () => void;
 }
 
-export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKeySaved }) => {
+export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSaved, onKeySaved }) => {
   const config = getAppConfig();
   const [apiKeyInput, setApiKeyInput] = useState<string>(config.geminiApiKey || '');
   const [isSaved, setIsSaved] = useState<boolean>(false);
@@ -19,7 +20,8 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
     e.preventDefault();
     setCustomApiKey(apiKeyInput);
     setIsSaved(true);
-    onKeySaved();
+    if (onSaved) onSaved();
+    if (onKeySaved) onKeySaved();
     setTimeout(() => {
       setIsSaved(false);
       onClose();
@@ -33,11 +35,11 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
       aria-labelledby="api-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
     >
-      <div className="bg-slate-800 border border-slate-700 rounded-xl max-w-lg w-full p-6 shadow-2xl relative">
+      <div className="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-6 shadow-2xl relative">
         <button
           onClick={onClose}
           aria-label="Close API configuration modal"
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg focus:ring-2 focus:ring-emerald-400"
         >
           <X className="w-5 h-5" />
         </button>
@@ -55,7 +57,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
         </div>
 
         <p className="text-sm text-slate-300 mb-4 leading-relaxed">
-          SmogShield AI integrates directly with the <strong>@google/generative-ai</strong> SDK. You can provide your Gemini API key below to activate live multi-turn generation. Without a key, the assistant automatically uses grounded client-side scientific RAG with WHO & atmospheric physics models.
+          SmogShield AI integrates with the official <strong>@google/generative-ai</strong> SDK. Provide your Gemini API key below to activate live multi-turn generation. Without a key, the assistant automatically uses grounded client-side scientific RAG.
         </p>
 
         <form onSubmit={handleSave} className="space-y-4">
@@ -67,12 +69,12 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               id="gemini-key-input"
               type="password"
               value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
+              onChange={e => setApiKeyInput(e.target.value)}
               placeholder="AIzaSy..."
-              className="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              className="w-full px-3 py-2.5 bg-slate-950 border border-slate-700 rounded-lg text-white font-mono text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
             />
             <p className="text-xs text-slate-400 mt-1">
-              Keys are stored strictly in session memory or environment variables and never logged or leaked.
+              Keys are stored in session memory or environment variables and never logged.
             </p>
           </div>
 
@@ -80,13 +82,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-lg bg-slate-700 text-slate-200 text-sm font-medium hover:bg-slate-600 focus:outline-none focus:ring-2 focus:ring-slate-400"
+              className="px-4 py-2 rounded-lg bg-slate-800 text-slate-200 text-sm font-medium hover:bg-slate-700"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-400 flex items-center space-x-1.5"
+              className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-500 focus:ring-2 focus:ring-emerald-400 flex items-center space-x-1.5"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{isSaved ? 'Saved!' : 'Save & Activate'}</span>

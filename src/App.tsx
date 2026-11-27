@@ -1,33 +1,23 @@
-/**
- * Main SmogShield AI Application Component.
- * Implements React.lazy code splitting, Suspense, strict semantic HTML,
- * full keyboard navigation, skip-to-main-content link, and WCAG AA/AAA accessibility.
- */
-
 import React, { Suspense } from 'react';
 import { SmogAppProvider, useSmogApp } from './context/SmogAppContext';
 import { Header } from './components/Header';
 import { SkipLink } from './components/SkipLink';
 import { ShieldCheck, Heart, Wind } from 'lucide-react';
 
-// Code splitting via React.lazy for optimal client performance
 const DashboardOverview = React.lazy(() =>
-  import('./components/DashboardOverview').then(module => ({ default: module.DashboardOverview }))
+  import('./components/DashboardOverview').then(m => ({ default: m.DashboardOverview }))
 );
 const RoutinePlanner = React.lazy(() =>
-  import('./components/RoutinePlanner').then(module => ({ default: module.RoutinePlanner }))
+  import('./components/RoutinePlanner').then(m => ({ default: m.RoutinePlanner }))
 );
 const IAQHacksAdvisor = React.lazy(() =>
-  import('./components/IAQHacksAdvisor').then(module => ({ default: module.IAQHacksAdvisor }))
+  import('./components/IAQHacksAdvisor').then(m => ({ default: m.IAQHacksAdvisor }))
 );
 const RagChatInterface = React.lazy(() =>
-  import('./components/RagChatInterface').then(module => ({ default: module.RagChatInterface }))
+  import('./components/RagChatInterface').then(m => ({ default: m.RagChatInterface }))
 );
 const CommunitySimulator = React.lazy(() =>
-  import('./components/CommunitySimulator').then(module => ({ default: module.CommunitySimulator }))
-);
-const DocumentIngestionModal = React.lazy(() =>
-  import('./components/DocumentIngestionModal').then(module => ({ default: module.DocumentIngestionModal }))
+  import('./components/CommunitySimulator').then(m => ({ default: m.CommunitySimulator }))
 );
 
 const AppContent: React.FC = () => {
@@ -35,18 +25,13 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-white">
-      {/* Accessible skip link */}
       <SkipLink />
-
-      {/* Semantic Accessible Header */}
       <Header />
 
-      {/* Screen-reader Live Region */}
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         Active tab: {selectedTab}
       </div>
 
-      {/* Main Content Area */}
       <main
         id="main-content"
         role="main"
@@ -79,12 +64,10 @@ const AppContent: React.FC = () => {
             {selectedTab === 'iaq' && <IAQHacksAdvisor />}
             {selectedTab === 'chat' && <RagChatInterface />}
             {selectedTab === 'community' && <CommunitySimulator />}
-            {selectedTab === 'ingest' && <DocumentIngestionModal />}
           </div>
         </Suspense>
       </main>
 
-      {/* Semantic Accessible Footer */}
       <footer
         role="contentinfo"
         className="bg-slate-900 border-t border-slate-800 py-6 mt-12 text-slate-400 text-xs"
@@ -111,12 +94,10 @@ const AppContent: React.FC = () => {
   );
 };
 
-export const App: React.FC = () => {
-  return (
-    <SmogAppProvider>
-      <AppContent />
-    </SmogAppProvider>
-  );
-};
+export const App: React.FC = () => (
+  <SmogAppProvider>
+    <AppContent />
+  </SmogAppProvider>
+);
 
 export default App;

@@ -1,9 +1,3 @@
-/**
- * Central State Management for SmogShield AI.
- * React Context providing strict typing, zero 'any' types, and seamless
- * integration between GenAI engine, vector store, and accessible UI components.
- */
-
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import {
   AirQualityReading,
@@ -16,25 +10,24 @@ import {
 import { SmogAiEngine } from '../services/smogAiEngine';
 import { VectorStore } from '../services/vectorStore';
 import { INITIAL_KNOWLEDGE_BASE } from '../services/knowledgeBase';
-import { processAndIngestDocument, IngestionResult } from '../services/documentProcessor';
+
+export type NavigationTab = 'dashboard' | 'routine' | 'iaq' | 'chat' | 'community';
 
 export interface SmogAppContextType {
   profile: FamilyProfile;
   airQuality: AirQualityReading;
   routinePlan: DailyRoutinePlan | null;
   chatMessages: ChatMessage[];
-  selectedTab: 'dashboard' | 'routine' | 'iaq' | 'chat' | 'community' | 'ingest';
+  selectedTab: NavigationTab;
   isAiGenerating: boolean;
   totalIndexedDocs: number;
-  lastIngestionResult: IngestionResult | null;
   isRemoteAiActive: boolean;
   updateProfile: (updates: Partial<FamilyProfile>) => void;
   updateAirQuality: (updates: Partial<AirQualityReading>) => void;
   regenerateRoutine: () => Promise<void>;
   sendChatMessage: (content: string) => Promise<void>;
   simulateCommunity: (scenario: CommunitySimulationScenario) => CommunitySimulationResult;
-  ingestNewDocument: (title: string, content: string) => Promise<IngestionResult>;
-  setSelectedTab: (tab: 'dashboard' | 'routine' | 'iaq' | 'chat' | 'community' | 'ingest') => void;
+  setSelectedTab: (tab: NavigationTab) => void;
   refreshAiClient: () => void;
 }
 
@@ -63,7 +56,7 @@ const DEFAULT_READING: AirQualityReading = {
   inversionAlert: true,
   inversionCeilingMeters: 90,
   timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-  recommendationSummary: 'Severe winter thermal inversion trapping toxic ground-level particulates. Keep ground windows closed and run Corsi-Rosenthal / HEPA filtration continuously.',
+  recommendationSummary: 'Severe winter thermal inversion trapping toxic ground particulates. Keep windows sealed and run Corsi-Rosenthal filtration continuously.',
 };
 
 const SmogAppContext = createContext<SmogAppContextType | undefined>(undefined);
@@ -80,11 +73,9 @@ export const SmogAppProvider: React.FC<{ children: ReactNode }> = ({ children })
       timestamp: new Date().toISOString(),
     },
   ]);
-  const [selectedTab, setSelectedTab] = useState<'dashboard' | 'routine' | 'iaq' | 'chat' | 'community' | 'ingest'>('dashboard');
+  const [selectedTab, setSelectedTab] = useState<NavigationTab>('dashboard');
   const [isAiGenerating, setIsAiGenerating] = useState<boolean>(false);
-  const [lastIngestionResult, setLastIngestionResult] = useState<IngestionResult | null>(null);
 
-  // Initialize VectorStore and Engine once
   const vectorStore = useMemo(() => {
     const store = new VectorStore(128);
     store.addDocuments(INITIAL_KNOWLEDGE_BASE);
@@ -99,7 +90,6 @@ export const SmogAppProvider: React.FC<{ children: ReactNode }> = ({ children })
     setIsRemoteAiActive(aiEngine.isRemoteAiActive());
   };
 
-  // Generate initial routine upon mount
   useEffect(() => {
     const initRoutine = async () => {
       setIsAiGenerating(true);
@@ -147,10 +137,8 @@ export const SmogAppProvider: React.FC<{ children: ReactNode }> = ({ children })
     setIsAiGenerating(true);
 
     try {
-      // Retrieve semantically relevant documents using VectorStore
       const searchResults = vectorStore.searchText(content, 3);
       const groundedDocs = searchResults.map(r => r.chunk);
-
       const aiReply = await aiEngine.answerUserQuery(
         content,
         chatMessages,
@@ -158,7 +146,6 @@ export const SmogAppProvider: React.FC<{ children: ReactNode }> = ({ children })
         airQuality,
         groundedDocs
       );
-
       setChatMessages(prev => [...prev, aiReply]);
     } finally {
       setIsAiGenerating(false);
@@ -167,13 +154,6 @@ export const SmogAppProvider: React.FC<{ children: ReactNode }> = ({ children })
 
   const simulateCommunity = (scenario: CommunitySimulationScenario): CommunitySimulationResult => {
     return aiEngine.simulateCommunityImpact(scenario, airQuality.aqi);
-  };
-
-  const ingestNewDocument = async (title: string, content: string): Promise<IngestionResult> => {
-    const result = processAndIngestDocument(title, content, 128);
-    vectorStore.addDocuments(result.chunks);
-    setLastIngestionResult(result);
-    return result;
   };
 
   return (
@@ -186,14 +166,12 @@ export const SmogAppProvider: React.FC<{ children: ReactNode }> = ({ children })
         selectedTab,
         isAiGenerating,
         totalIndexedDocs: vectorStore.count(),
-        lastIngestionResult,
         isRemoteAiActive,
         updateProfile,
         updateAirQuality,
         regenerateRoutine,
         sendChatMessage,
         simulateCommunity,
-        ingestNewDocument,
         setSelectedTab,
         refreshAiClient,
       }}

@@ -11,21 +11,18 @@ import {
   Info,
 } from 'lucide-react';
 import { useSmogApp } from '../context/SmogAppContext';
-import { MetricCard } from './common/MetricCard';
-import { RiskBadge } from './common/RiskBadge';
-import { SectionHeader } from './common/SectionHeader';
+import { MetricCard, RiskBadge, SectionHeader } from './UIComponents';
 
 export const DashboardOverview: React.FC = () => {
   const { airQuality, profile, routinePlan, setSelectedTab } = useSmogApp();
 
   return (
     <div className="space-y-6">
-      {/* Hero Inversion Alert Banner */}
       {airQuality.inversionAlert && (
         <section
           role="region"
           aria-label="Severe Winter Inversion Warning"
-          className="bg-gradient-to-r from-rose-950/80 via-slate-900 to-amber-950/80 border-l-4 border-rose-500 rounded-xl p-5 shadow-lg relative overflow-hidden"
+          className="bg-gradient-to-r from-rose-950/80 via-slate-900 to-amber-950/80 border-l-4 border-rose-500 rounded-xl p-5 shadow-lg"
         >
           <div className="flex items-start space-x-4">
             <div className="p-3 bg-rose-500/20 text-rose-400 rounded-lg mt-0.5">
@@ -41,7 +38,7 @@ export const DashboardOverview: React.FC = () => {
                 </span>
               </div>
               <p className="text-sm text-slate-300 mt-1 leading-relaxed">
-                Radiative surface cooling is trapping vehicular emissions and heating smoke in a shallow ground-level atmospheric blanket.
+                Radiative surface cooling traps particulate matter near the ground.
                 <strong className="text-rose-200"> Ground windows must stay sealed</strong> until solar warming breaks the inversion boundary layer around 12:30 PM.
               </p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
@@ -60,15 +57,12 @@ export const DashboardOverview: React.FC = () => {
         </section>
       )}
 
-      {/* Grid: AQI Metrics & Real-Time Air Composition using Reusable MetricCard */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* AQI & PM2.5 Card */}
         <MetricCard
           label="Air Quality Index"
           value={airQuality.aqi}
-          accentColor={airQuality.aqi > 300 ? 'purple' : airQuality.aqi > 200 ? 'rose' : 'amber'}
           subtitle={`Category: ${airQuality.category}`}
-          icon={<Activity className="w-4 h-4" />}
+          icon={<Activity className="w-4 h-4 text-rose-400" />}
           footer={
             <>
               <span>PM2.5: <strong className="text-white">{airQuality.pm25} µg/m³</strong></span>
@@ -77,12 +71,10 @@ export const DashboardOverview: React.FC = () => {
           }
         />
 
-        {/* Secondary Pollutants & Weather */}
         <MetricCard
           label="Atmospheric State"
           value={`${airQuality.temperatureC}°C`}
-          accentColor="cyan"
-          icon={<Thermometer className="w-4 h-4" />}
+          icon={<Thermometer className="w-4 h-4 text-cyan-400" />}
           subtitle={`${airQuality.humidityPercent}% Relative Humidity`}
           footer={
             <>
@@ -92,11 +84,10 @@ export const DashboardOverview: React.FC = () => {
           }
         />
 
-        {/* Family Shield Status */}
         <div
           role="region"
           aria-label="Household Protection"
-          className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 shadow-sm flex flex-col justify-between"
+          className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-sm"
         >
           <div>
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
@@ -114,41 +105,36 @@ export const DashboardOverview: React.FC = () => {
               ))}
             </div>
           </div>
-          <div className="mt-3 text-xs text-slate-400 border-t border-slate-700/60 pt-2">
+          <div className="mt-3 text-xs text-slate-400 border-t border-slate-800/80 pt-2">
             Indoor Purifier: <strong className="text-emerald-400">{profile.hasAirPurifier ? profile.purifierType.replace(/_/g, ' ') : 'None'}</strong>
           </div>
         </div>
 
-        {/* Direct Impact Summary */}
         <MetricCard
-          label="Routine Impact Avoidance"
+          label="Routine Avoidance"
           value={`+${routinePlan?.healthRiskIndexReductionPercent ?? 74}%`}
-          accentColor="emerald"
-          icon={<TrendingDown className="w-4 h-4" />}
+          icon={<TrendingDown className="w-4 h-4 text-emerald-400" />}
           subtitle="Health risk drop via coordinated routine"
           footer={
             <>
-              <span>Inhaled PM2.5 Cut: <strong className="text-emerald-300">{routinePlan?.totalPm25AvoidedMicrograms ?? 310} µg</strong></span>
+              <span>Inhaled Cut: <strong className="text-emerald-300">{routinePlan?.totalPm25AvoidedMicrograms ?? 310} µg</strong></span>
               <span>CO2: <strong className="text-emerald-300">{routinePlan?.totalCo2SavedKg ?? 4.2} kg</strong></span>
             </>
           }
         />
       </div>
 
-      {/* Action Plan & Quick Navigation Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Low Emission Daily Routine Snapshot */}
         <section
           role="region"
           aria-labelledby="routine-snapshot-title"
-          className="lg:col-span-2 bg-slate-800/60 border border-slate-700 rounded-xl p-6 shadow-md"
+          className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm"
         >
           <SectionHeader
-            id="routine-snapshot-title"
             title="Personalized Low-Emission Schedule Snapshot"
-            description="Grounded in thermal inversion forecasts and household commute"
-            icon={<Leaf className="w-5 h-5 text-emerald-400" />}
-            rightAction={
+            subtitle="Grounded in thermal inversion forecasts and household commute"
+            icon={Leaf}
+            action={
               <button
                 onClick={() => setSelectedTab('routine')}
                 className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 focus:outline-none focus:underline"
@@ -159,16 +145,16 @@ export const DashboardOverview: React.FC = () => {
             }
           />
 
-          <div className="space-y-3">
+          <div className="space-y-3 mt-4">
             {routinePlan?.schedule.slice(0, 3).map((item) => (
               <div
                 key={item.id}
-                className="bg-slate-900/60 border border-slate-700/60 rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="bg-slate-950/60 border border-slate-800 rounded-lg p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono font-semibold text-emerald-400">{item.timeSlot}</span>
-                    <RiskBadge level={item.outdoorRisk} size="sm" />
+                    <RiskBadge risk={item.outdoorRisk} />
                   </div>
                   <h3 className="text-sm font-semibold text-white mt-1">{item.activity}</h3>
                   <p className="text-xs text-slate-300 mt-0.5">{item.actionableTip}</p>
@@ -194,18 +180,17 @@ export const DashboardOverview: React.FC = () => {
           </div>
         </section>
 
-        {/* Quick IAQ Hack & DIY Corsi-Rosenthal Preview */}
         <section
           role="region"
           aria-labelledby="iaq-preview-title"
-          className="bg-slate-800/60 border border-slate-700 rounded-xl p-6 shadow-md flex flex-col justify-between"
+          className="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-sm flex flex-col justify-between"
         >
           <div>
             <SectionHeader
-              id="iaq-preview-title"
               title="Indoor Air Hack"
-              icon={<ShieldCheck className="w-5 h-5 text-amber-400" />}
-              rightAction={
+              subtitle="Corsi-Rosenthal clean air delivery"
+              icon={ShieldCheck}
+              action={
                 <button
                   onClick={() => setSelectedTab('iaq')}
                   className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 focus:outline-none focus:underline"
@@ -216,7 +201,7 @@ export const DashboardOverview: React.FC = () => {
               }
             />
 
-            <div className="bg-slate-900/70 border border-slate-700/80 rounded-lg p-4">
+            <div className="bg-slate-950/70 border border-slate-800 rounded-lg p-4 mt-4">
               <span className="text-xs font-bold text-amber-400 uppercase tracking-wide">
                 Community Proven Hack
               </span>
@@ -226,7 +211,7 @@ export const DashboardOverview: React.FC = () => {
               <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                 4 MERV-13 furnace filters taped to a 20-inch box fan delivers <strong>280+ CFM CADR</strong>—outperforming $500 HEPA air purifiers for less than $90.
               </p>
-              <div className="mt-3 flex items-center justify-between text-xs text-slate-300 border-t border-slate-700 pt-2 font-mono">
+              <div className="mt-3 flex items-center justify-between text-xs text-slate-300 border-t border-slate-800 pt-2 font-mono">
                 <span>Est. Cost: ~$90</span>
                 <span>PM2.5 Drop: ~88%</span>
               </div>

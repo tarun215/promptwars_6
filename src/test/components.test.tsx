@@ -1,73 +1,65 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MetricCard } from '../components/common/MetricCard';
-import { RiskBadge } from '../components/common/RiskBadge';
-import { SliderControl } from '../components/common/SliderControl';
-import { SectionHeader } from '../components/common/SectionHeader';
+import { Wind } from 'lucide-react';
+import { MetricCard, RiskBadge, SliderControl, SectionHeader } from '../components/UIComponents';
 
-describe('Reusable Common UI Components', () => {
-  it('renders MetricCard with value, unit, and footer', () => {
+describe('Shared UI Components', () => {
+  it('renders MetricCard with labels, values, and trends', () => {
     render(
       <MetricCard
-        label="PM2.5 Level"
+        icon={<Wind className="w-4 h-4" />}
+        label="Test Metric"
         value={150}
-        unit="µg/m³"
-        subtitle="Current indoor average"
-        footer={<span>Safe baseline</span>}
+        subValue="ppm"
+        trend="-12% vs yesterday"
+        trendPositive={true}
+        statusLabel="Good"
       />
     );
-
-    expect(screen.getByText('PM2.5 Level')).toBeInTheDocument();
+    expect(screen.getByText('Test Metric')).toBeInTheDocument();
     expect(screen.getByText('150')).toBeInTheDocument();
-    expect(screen.getByText('µg/m³')).toBeInTheDocument();
-    expect(screen.getByText('Current indoor average')).toBeInTheDocument();
-    expect(screen.getByText('Safe baseline')).toBeInTheDocument();
+    expect(screen.getByText('ppm')).toBeInTheDocument();
+    expect(screen.getByText('-12% vs yesterday')).toBeInTheDocument();
+    expect(screen.getByText('Good')).toBeInTheDocument();
   });
 
-  it('renders RiskBadge with accurate style and ARIA status', () => {
-    const { rerender } = render(<RiskBadge level="extreme" />);
-    expect(screen.getByText(/extreme risk/i)).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'Risk level: Extreme Risk');
+  it('renders RiskBadge with matching risk category', () => {
+    const { rerender } = render(<RiskBadge risk="extreme" />);
+    expect(screen.getByRole('status')).toHaveTextContent(/extreme risk/i);
 
-    rerender(<RiskBadge level="low" />);
-    expect(screen.getByText(/low risk/i)).toBeInTheDocument();
+    rerender(<RiskBadge risk="low" />);
+    expect(screen.getByRole('status')).toHaveTextContent(/low risk/i);
   });
 
-  it('renders SliderControl and triggers onChange with valid values', () => {
-    const handleChange = vi.fn();
-    render(
-      <SliderControl
-        id="test-slider"
-        label="Commute Distance"
-        value={12}
-        min={0}
-        max={50}
-        unit=" km"
-        helperText="Roundtrip distance"
-        onChange={handleChange}
-      />
-    );
-
-    expect(screen.getByText('Commute Distance')).toBeInTheDocument();
-    expect(screen.getByText('12 km')).toBeInTheDocument();
-    expect(screen.getByText('Roundtrip distance')).toBeInTheDocument();
-
-    const slider = screen.getByLabelText('Commute Distance');
-    fireEvent.change(slider, { target: { value: '25' } });
-    expect(handleChange).toHaveBeenCalledWith(25);
-  });
-
-  it('renders SectionHeader with title, description, and action button', () => {
+  it('renders SectionHeader with title, subtitle, and action', () => {
     render(
       <SectionHeader
-        title="Air Analysis"
-        description="Detailed particulate breakdown"
-        rightAction={<button>Refresh</button>}
+        icon={Wind}
+        title="Section Title"
+        subtitle="Helpful section description"
+        action={<button>Action</button>}
       />
     );
+    expect(screen.getByText('Section Title')).toBeInTheDocument();
+    expect(screen.getByText('Helpful section description')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /action/i })).toBeInTheDocument();
+  });
 
-    expect(screen.getByText('Air Analysis')).toBeInTheDocument();
-    expect(screen.getByText('Detailed particulate breakdown')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /refresh/i })).toBeInTheDocument();
+  it('renders SliderControl and triggers onChange with correct value', () => {
+    let changedValue = 0;
+    render(
+      <SliderControl
+        label="Test Slider"
+        value={50}
+        min={0}
+        max={100}
+        unit="%"
+        onChange={val => { changedValue = val; }}
+      />
+    );
+    const slider = screen.getByRole('slider', { name: /test slider: 50 %/i });
+    expect(slider).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: '75' } });
+    expect(changedValue).toBe(75);
   });
 });

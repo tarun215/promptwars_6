@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # SmogShield AI 🌬️
 ### GenAI-Powered Winter Smog & Urban Air Pollution Community Navigator
 
@@ -15,27 +14,23 @@
 ## 🌟 Key Features & Authentic GenAI Implementation
 
 1. **Authentic Google Gemini GenAI Integration (`@google/generative-ai`)**:
-   - Zero faked string matching or canned keyword responses! Uses Google's official Gemini SDK (`GoogleGenerativeAI`) for multi-turn conversational reasoning, dynamic JSON routine synthesis, and grounded RAG responses.
+   - Uses Google's official Gemini SDK (`GoogleGenerativeAI`) with `gemini-1.5-flash` / `gemini-1.5-pro` for multi-turn conversational reasoning, dynamic JSON routine synthesis, and grounded RAG responses.
    - When running offline or without an API key, it seamlessly falls back to a deterministic scientific RAG reasoning engine grounded in WHO guidelines, boundary-layer physics, and CADR calculations.
 
 2. **Client-Side Float32Array Vector Store & Semantic RAG**:
    - High-performance vector mathematics: `cosineSimilarity`, `dotProduct`, and `euclideanNorm` implemented directly with native `Float32Array`.
    - Authoritative scientific knowledge base covering WHO 2021 Global Air Quality Guidelines, atmospheric boundary layer thermal inversions, Corsi-Rosenthal DIY box purifier specifications, and non-toxic heating protocols.
 
-3. **Genuine Document & Sensor Log Ingestion**:
-   - Unlike naive systems that assign categories based on array indices, SmogShield AI processes actual text content.
-   - Performs semantic topic classification (`who_guidelines`, `inversion_safety`, `iaq_mitigation`, `sustainable_transit`), extracts quantitative signals (AQI, PM2.5, NO2), chunks text by natural linguistic boundaries, computes Float32Array embeddings, and indexes chunks into the live VectorStore for immediate RAG retrieval.
-
-4. **Personalized Low-Emission Routine Planner**:
+3. **Personalized Low-Emission Routine Planner**:
    - Harmonizes daily family schedules with winter thermal inversion cycles.
    - Recommends ventilation windows during midday solar mixing (12:30 PM - 3:00 PM) while sealing rooms during morning/nighttime boundary layer traps.
    - Computes daily inhaled PM2.5 dose in micrograms avoided and direct commute CO2 savings.
 
-5. **DIY Corsi-Rosenthal CADR Engineering Tool**:
+4. **DIY Corsi-Rosenthal CADR Engineering Tool**:
    - Interactive calculator sizing Clean Air Delivery Rate (CADR in CFM) and Air Changes per Hour (ACH) for DIY box-fan air cleaners.
    - Demonstrates that a $90 DIY Corsi-Rosenthal unit with 4 MERV-13 filters delivers 280+ CFM CADR, outperforming $500 commercial HEPA purifiers.
 
-6. **Community Policy & Collective Action Simulator**:
+5. **Community Policy & Collective Action Simulator**:
    - Simulates community-wide mitigation interventions (carpooling, staggered office/school hours, clean heating transition, public purifier deployment).
    - Real-time mathematical feedback on urban basin PM2.5 reduction, daily tons of CO2 avoided, and acute respiratory hospitalizations prevented.
 
@@ -81,7 +76,6 @@ promptwars/
 │   ├── services/
 │   │   ├── smogAiEngine.ts     # Authentic GenAI engine with Gemini SDK & RAG
 │   │   ├── vectorStore.ts      # Float32Array math & client-side vector search
-│   │   ├── documentProcessor.ts# Real NLP chunking & semantic classification
 │   │   ├── impactCalculator.ts # PM2.5 dose, CADR, ACH, and emission formulas
 │   │   ├── security.ts         # PBKDF2 Web Crypto, PII scrubber, DOMPurify
 │   │   ├── cacheService.ts     # Reusable generic LRUCache class
@@ -90,12 +84,12 @@ promptwars/
 │   ├── components/
 │   │   ├── Header.tsx          # Accessible banner & navigation tablist
 │   │   ├── SkipLink.tsx        # Accessible skip-to-main-content link
+│   │   ├── UIComponents.tsx    # Reusable MetricCard, RiskBadge, SectionHeader, SliderControl
 │   │   ├── DashboardOverview.tsx # Real-time AQI, inversion alert, impact cards
 │   │   ├── RoutinePlanner.tsx  # Low-emission personalized routine generator
 │   │   ├── IAQHacksAdvisor.tsx # Corsi-Rosenthal CADR calculator & IAQ hacks
 │   │   ├── RagChatInterface.tsx# Accessible multi-turn GenAI RAG chat
 │   │   ├── CommunitySimulator.tsx # Collective air basin policy simulator
-│   │   ├── DocumentIngestionModal.tsx # Text/report ingestion & telemetry
 │   │   └── ApiKeyModal.tsx     # Dynamic Gemini API key manager modal
 │   └── test/
 │       ├── setup.ts            # Vitest testing setup
@@ -103,7 +97,7 @@ promptwars/
 │       ├── impactCalculator.test.ts # Mathematical formula verification
 │       ├── security.test.ts    # PII scrubbing & PBKDF2 encryption tests
 │       ├── cacheService.test.ts# LRU cache eviction tests
-│       ├── documentProcessor.test.ts # Semantic ingestion authenticity tests
+│       ├── components.test.tsx # UI component rendering & interaction tests
 │       ├── smogAiEngine.test.ts# GenAI engine & RAG tests
 │       └── integration.test.tsx# App context & component accessibility tests
 ```
@@ -127,17 +121,10 @@ promptwars/
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Node.js LTS (v18+)
-- npm or pnpm
-
 ### Installation
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/smogshield-ai.git
-cd smogshield-ai
-
-# Install dependencies
+git clone https://github.com/tarun215/promptwars_6.git
+cd promptwars_6
 npm install
 ```
 
@@ -150,7 +137,6 @@ Add your Google Gemini API key:
 ```env
 VITE_GEMINI_API_KEY=your_actual_gemini_api_key
 ```
-*(Note: If no API key is provided, the application runs automatically in offline scientific RAG mode with full features).*
 
 ### Run Development Server
 ```bash
@@ -166,6 +152,3 @@ npm test
 ```bash
 npm run build
 ```
-=======
-# promptwars_6
->>>>>>> f8da25051f8f1350a6e025434c36af482146e934
