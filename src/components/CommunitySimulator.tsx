@@ -7,6 +7,9 @@ import {
 } from 'lucide-react';
 import { useSmogApp } from '../context/SmogAppContext';
 import { CommunitySimulationScenario } from '../types';
+import { SliderControl } from './common/SliderControl';
+import { MetricCard } from './common/MetricCard';
+import { SectionHeader } from './common/SectionHeader';
 
 export const CommunitySimulator: React.FC = () => {
   const { simulateCommunity } = useSmogApp();
@@ -20,9 +23,16 @@ export const CommunitySimulator: React.FC = () => {
 
   const result = simulateCommunity(scenario);
 
+  const handleScenarioChange = (key: keyof CommunitySimulationScenario, value: number) => {
+    setScenario(prev => ({
+      ...prev,
+      [key]: value,
+    }));
+  };
+
   return (
     <div className="space-y-6">
-      {/* Intro */}
+      {/* Intro Header */}
       <div className="bg-slate-800/80 border border-slate-700 rounded-xl p-5 shadow-sm">
         <h2 className="text-xl font-bold text-white flex items-center gap-2">
           <Users className="w-5 h-5 text-emerald-400" />
@@ -34,7 +44,7 @@ export const CommunitySimulator: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Sliders Panel */}
+        {/* Sliders Panel using Reusable SliderControl */}
         <section
           role="region"
           aria-labelledby="simulation-controls-title"
@@ -47,138 +57,92 @@ export const CommunitySimulator: React.FC = () => {
             </h3>
           </div>
 
-          {/* Lever 1: Carpool & Transit */}
-          <div>
-            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-              <label htmlFor="carpool-slider">Carpool & Metro Modal Shift</label>
-              <span className="text-emerald-400 font-mono">{scenario.carpoolParticipationPercent}%</span>
-            </div>
-            <input
-              id="carpool-slider"
-              type="range"
-              min="0"
-              max="100"
-              value={scenario.carpoolParticipationPercent}
-              onChange={(e) => setScenario({ ...scenario, carpoolParticipationPercent: parseInt(e.target.value, 10) })}
-              className="w-full accent-emerald-500 cursor-pointer"
-            />
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Replaces solo vehicular commutes with shared electric rides & metro.
-            </p>
-          </div>
+          <SliderControl
+            id="carpool-slider"
+            label="Carpool & Metro Modal Shift"
+            value={scenario.carpoolParticipationPercent}
+            min={0}
+            max={100}
+            unit="%"
+            helperText="Replaces solo vehicular commutes with shared electric rides & metro."
+            onChange={(val) => handleScenarioChange('carpoolParticipationPercent', val)}
+          />
 
-          {/* Lever 2: Staggered Work Hours */}
-          <div>
-            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-              <label htmlFor="staggered-slider">Staggered School & Office Shifts</label>
-              <span className="text-emerald-400 font-mono">{scenario.staggeredWorkHoursPercent}%</span>
-            </div>
-            <input
-              id="staggered-slider"
-              type="range"
-              min="0"
-              max="100"
-              value={scenario.staggeredWorkHoursPercent}
-              onChange={(e) => setScenario({ ...scenario, staggeredWorkHoursPercent: parseInt(e.target.value, 10) })}
-              className="w-full accent-emerald-500 cursor-pointer"
-            />
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Flattens rush-hour cold-start idling during morning thermal inversion peak.
-            </p>
-          </div>
+          <SliderControl
+            id="staggered-slider"
+            label="Staggered School & Office Shifts"
+            value={scenario.staggeredWorkHoursPercent}
+            min={0}
+            max={100}
+            unit="%"
+            helperText="Flattens rush-hour cold-start idling during morning thermal inversion peak."
+            onChange={(val) => handleScenarioChange('staggeredWorkHoursPercent', val)}
+          />
 
-          {/* Lever 3: Clean Heating */}
-          <div>
-            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-              <label htmlFor="heating-slider">Clean Electric / Heat Pump Transition</label>
-              <span className="text-emerald-400 font-mono">{scenario.biomassHeatingPhasedOutPercent}%</span>
-            </div>
-            <input
-              id="heating-slider"
-              type="range"
-              min="0"
-              max="100"
-              value={scenario.biomassHeatingPhasedOutPercent}
-              onChange={(e) => setScenario({ ...scenario, biomassHeatingPhasedOutPercent: parseInt(e.target.value, 10) })}
-              className="w-full accent-emerald-500 cursor-pointer"
-            />
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Phases out wood, coal, and unvented fossil heating in neighborhoods.
-            </p>
-          </div>
+          <SliderControl
+            id="heating-slider"
+            label="Clean Electric / Heat Pump Transition"
+            value={scenario.biomassHeatingPhasedOutPercent}
+            min={0}
+            max={100}
+            unit="%"
+            helperText="Phases out wood, coal, and unvented fossil heating in neighborhoods."
+            onChange={(val) => handleScenarioChange('biomassHeatingPhasedOutPercent', val)}
+          />
 
-          {/* Lever 4: DIY Purifiers */}
-          <div>
-            <div className="flex justify-between text-xs font-semibold text-slate-300 mb-1">
-              <label htmlFor="purifier-slider">Community Corsi-Rosenthal Box Adoption</label>
-              <span className="text-emerald-400 font-mono">{scenario.activePurifierAdoptionPercent}%</span>
-            </div>
-            <input
-              id="purifier-slider"
-              type="range"
-              min="0"
-              max="100"
-              value={scenario.activePurifierAdoptionPercent}
-              onChange={(e) => setScenario({ ...scenario, activePurifierAdoptionPercent: parseInt(e.target.value, 10) })}
-              className="w-full accent-emerald-500 cursor-pointer"
-            />
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Public schools, community halls, and homes running low-cost air filtration.
-            </p>
-          </div>
+          <SliderControl
+            id="purifier-slider"
+            label="Community Corsi-Rosenthal Box Adoption"
+            value={scenario.activePurifierAdoptionPercent}
+            min={0}
+            max={100}
+            unit="%"
+            helperText="Public schools, community halls, and homes running low-cost air filtration."
+            onChange={(val) => handleScenarioChange('activePurifierAdoptionPercent', val)}
+          />
         </section>
 
-        {/* Real-Time Mathematical Projections */}
+        {/* Real-Time Mathematical Projections using Reusable MetricCard */}
         <section
           role="region"
           aria-labelledby="simulation-results-title"
           className="lg:col-span-2 bg-slate-800/90 border border-slate-700 rounded-xl p-6 space-y-6 flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
-              <h3 id="simulation-results-title" className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-emerald-400" />
-                Projected Airshed Outcomes
-              </h3>
-              <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded border border-emerald-800">
-                Mathematical Dispersion Model
-              </span>
-            </div>
+            <SectionHeader
+              id="simulation-results-title"
+              title="Projected Airshed Outcomes"
+              icon={<Sparkles className="w-4 h-4 text-emerald-400" />}
+              rightAction={
+                <span className="text-xs font-mono text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded border border-emerald-800">
+                  Mathematical Dispersion Model
+                </span>
+              }
+            />
 
-            {/* Impact Highlights */}
+            {/* Impact Highlights with MetricCard */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* PM2.5 Drop */}
-              <div className="bg-slate-900/80 border border-slate-700/80 rounded-xl p-4 text-center">
-                <span className="text-xs text-slate-400 uppercase font-semibold block">Basin PM2.5 Drop</span>
-                <span className="text-3xl font-extrabold text-emerald-400 mt-1 block">
-                  -{result.percentImprovement}%
-                </span>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  From {result.baselineBasinPm25} down to <strong className="text-white">{result.projectedBasinPm25} µg/m³</strong>
-                </span>
-              </div>
+              <MetricCard
+                label="Basin PM2.5 Drop"
+                value={`-${result.percentImprovement}%`}
+                accentColor="emerald"
+                subtitle={`From ${result.baselineBasinPm25} down to ${result.projectedBasinPm25} µg/m³`}
+              />
 
-              {/* Health Impact */}
-              <div className="bg-slate-900/80 border border-slate-700/80 rounded-xl p-4 text-center">
-                <span className="text-xs text-slate-400 uppercase font-semibold block">Hospital Admissions</span>
-                <span className="text-3xl font-extrabold text-cyan-400 mt-1 block">
-                  -{result.communityHospitalizationsPrevented}
-                </span>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  Avoided acute respiratory admissions/day
-                </span>
-              </div>
+              <MetricCard
+                label="Hospital Admissions"
+                value={`-${result.communityHospitalizationsPrevented}`}
+                accentColor="cyan"
+                subtitle="Avoided acute respiratory admissions/day"
+              />
 
-              {/* CO2 Prevented */}
-              <div className="bg-slate-900/80 border border-slate-700/80 rounded-xl p-4 text-center">
-                <span className="text-xs text-slate-400 uppercase font-semibold block">CO2 Prevented</span>
-                <span className="text-3xl font-extrabold text-amber-400 mt-1 block">
-                  {result.tonsCo2PreventedDaily} <span className="text-sm font-normal text-slate-400">tons/day</span>
-                </span>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  City-wide greenhouse gas offset
-                </span>
-              </div>
+              <MetricCard
+                label="CO2 Prevented"
+                value={result.tonsCo2PreventedDaily}
+                unit="tons/day"
+                accentColor="amber"
+                subtitle="City-wide greenhouse gas offset"
+              />
             </div>
 
             {/* Sector Contribution Bars */}

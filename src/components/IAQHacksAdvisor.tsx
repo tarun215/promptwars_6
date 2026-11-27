@@ -11,6 +11,9 @@ import {
 import { CURATED_IAQ_HACKS } from '../services/knowledgeBase';
 import { calculateCorsiRosenthalCADR } from '../services/impactCalculator';
 import { useSmogApp } from '../context/SmogAppContext';
+import { SliderControl } from './common/SliderControl';
+import { MetricCard } from './common/MetricCard';
+import { SectionHeader } from './common/SectionHeader';
 
 export const IAQHacksAdvisor: React.FC = () => {
   const { profile } = useSmogApp();
@@ -50,54 +53,42 @@ export const IAQHacksAdvisor: React.FC = () => {
         aria-labelledby="cadr-calc-title"
         className="bg-slate-800/90 border border-emerald-500/30 rounded-xl p-6 shadow-md"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-slate-700 pb-3">
-          <div>
-            <h3 id="cadr-calc-title" className="text-lg font-bold text-white flex items-center gap-2">
-              <Wind className="w-5 h-5 text-emerald-400" />
-              DIY Corsi-Rosenthal Box Performance & CADR Sizing
-            </h3>
-            <p className="text-xs text-slate-400">
-              Calculate exact clean air delivery rate (CADR) and room air turnover (ACH)
-            </p>
-          </div>
-          <span className="text-xs font-mono bg-emerald-950 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-800 w-fit">
-            Open-Source Clean Air Protocol
-          </span>
-        </div>
+        <SectionHeader
+          id="cadr-calc-title"
+          title="DIY Corsi-Rosenthal Box Performance & CADR Sizing"
+          description="Calculate exact clean air delivery rate (CADR) and room air turnover (ACH)"
+          icon={<Wind className="w-5 h-5 text-emerald-400" />}
+          rightAction={
+            <span className="text-xs font-mono bg-emerald-950 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-800 w-fit">
+              Open-Source Clean Air Protocol
+            </span>
+          }
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Inputs */}
+          {/* Inputs using Reusable SliderControl */}
           <div className="space-y-4 bg-slate-900/60 p-4 rounded-lg border border-slate-800">
-            <div>
-              <label htmlFor="room-area" className="block text-xs font-semibold text-slate-300 mb-1">
-                Room Floor Area: <strong className="text-white">{roomAreaM2} m²</strong> ({(roomAreaM2 * 10.764).toFixed(0)} sq ft)
-              </label>
-              <input
-                id="room-area"
-                type="range"
-                min="10"
-                max="100"
-                value={roomAreaM2}
-                onChange={(e) => setRoomAreaM2(parseFloat(e.target.value))}
-                className="w-full accent-emerald-500 cursor-pointer"
-              />
-            </div>
+            <SliderControl
+              id="room-area"
+              label="Room Floor Area"
+              value={roomAreaM2}
+              min={10}
+              max={100}
+              unit=" m²"
+              helperText={`Approx ${(roomAreaM2 * 10.764).toFixed(0)} sq ft`}
+              onChange={(val) => setRoomAreaM2(val)}
+            />
 
-            <div>
-              <label htmlFor="ceiling-height" className="block text-xs font-semibold text-slate-300 mb-1">
-                Ceiling Height: <strong className="text-white">{ceilingHeightM} m</strong>
-              </label>
-              <input
-                id="ceiling-height"
-                type="range"
-                min="2.2"
-                max="4.0"
-                step="0.1"
-                value={ceilingHeightM}
-                onChange={(e) => setCeilingHeightM(parseFloat(e.target.value))}
-                className="w-full accent-emerald-500 cursor-pointer"
-              />
-            </div>
+            <SliderControl
+              id="ceiling-height"
+              label="Ceiling Height"
+              value={ceilingHeightM}
+              min={2.2}
+              max={4.0}
+              step={0.1}
+              unit=" m"
+              onChange={(val) => setCeilingHeightM(val)}
+            />
 
             <div>
               <label htmlFor="fan-cfm" className="block text-xs font-semibold text-slate-300 mb-1">
@@ -132,42 +123,32 @@ export const IAQHacksAdvisor: React.FC = () => {
             </div>
           </div>
 
-          {/* Results Output */}
+          {/* Results Output using Reusable MetricCard */}
           <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-slate-900/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Delivered CADR for PM2.5
-                </span>
-                <span className="text-3xl font-extrabold text-emerald-400 mt-1 block">
-                  {cadrResult.achievedCadrCfm} <span className="text-sm font-normal text-slate-400">CFM</span>
-                </span>
-                <p className="text-xs text-slate-300 mt-2">
-                  Equivalent to <strong>2.5x commercial purifiers</strong> running in parallel.
-                </p>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-800 flex justify-between text-xs text-slate-400">
-                <span>Filter Surface: <strong>32 sq ft</strong></span>
-                <span>Bypass seal: <strong>&lt;8%</strong></span>
-              </div>
-            </div>
+            <MetricCard
+              label="Delivered CADR for PM2.5"
+              value={cadrResult.achievedCadrCfm}
+              unit=" CFM"
+              accentColor="emerald"
+              subtitle="Equivalent to 2.5x commercial purifiers running in parallel."
+              footer={
+                <>
+                  <span>Filter Surface: <strong>32 sq ft</strong></span>
+                  <span>Bypass seal: <strong>&lt;8%</strong></span>
+                </>
+              }
+            />
 
-            <div className="bg-slate-900/80 border border-slate-700 rounded-xl p-4 flex flex-col justify-between">
-              <div>
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-                  Air Changes per Hour (ACH)
-                </span>
-                <span className="text-3xl font-extrabold text-cyan-400 mt-1 block">
-                  {cadrResult.achievedAirChangesPerHour} <span className="text-sm font-normal text-slate-400">ACH</span>
-                </span>
-                <p className="text-xs text-slate-300 mt-2">
-                  Rating: <strong className="text-white">{cadrResult.effectivenessRating}</strong>
-                </p>
-              </div>
-              <div className="mt-4 pt-3 border-t border-slate-800 flex justify-between text-xs text-slate-400">
+            <MetricCard
+              label="Air Changes per Hour (ACH)"
+              value={cadrResult.achievedAirChangesPerHour}
+              unit=" ACH"
+              accentColor="cyan"
+              subtitle={`Rating: ${cadrResult.effectivenessRating}`}
+              footer={
                 <span>90% Clearance Time: <strong>{cadrResult.estimatedHoursToPurify} hrs</strong></span>
-              </div>
-            </div>
+              }
+            />
 
             <div className="bg-slate-900/80 border border-slate-700 rounded-xl p-4 sm:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
@@ -189,10 +170,10 @@ export const IAQHacksAdvisor: React.FC = () => {
 
       {/* Curated Science-Backed Hacks List */}
       <section role="region" aria-label="Curated Indoor Hacks" className="space-y-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Layers className="w-4 h-4 text-emerald-400" />
-          Step-by-Step Community Smog Mitigation Guides
-        </h3>
+        <SectionHeader
+          title="Step-by-Step Community Smog Mitigation Guides"
+          icon={<Layers className="w-5 h-5 text-emerald-400" />}
+        />
 
         <div className="space-y-3">
           {CURATED_IAQ_HACKS.map((hack) => {

@@ -12,26 +12,37 @@ import {
 } from 'lucide-react';
 import { useSmogApp } from '../context/SmogAppContext';
 import { CommuteMode, HomeHeatingType, VulnerabilityLevel } from '../types';
+import { MetricCard } from './common/MetricCard';
+import { RiskBadge } from './common/RiskBadge';
+import { SliderControl } from './common/SliderControl';
+import { SectionHeader } from './common/SectionHeader';
+
+const COMMUTE_OPTIONS: { id: CommuteMode; label: string }[] = [
+  { id: 'solo_car', label: 'Solo Petrol/Diesel Car' },
+  { id: 'carpool', label: 'Carpool (Shared Ride)' },
+  { id: 'bus', label: 'Public Transit Bus' },
+  { id: 'electric_metro', label: 'Electric Metro / Train' },
+  { id: 'work_from_home', label: 'Work From Home (Remote)' },
+];
+
+const HEATING_OPTIONS: { id: HomeHeatingType; label: string }[] = [
+  { id: 'electric_radiator', label: 'Electric Oil-filled Radiator' },
+  { id: 'heat_pump', label: 'Inverter Heat Pump' },
+  { id: 'natural_gas', label: 'Natural Gas Piped Heating' },
+  { id: 'biomass_wood', label: 'Biomass / Firewood / Coal' },
+  { id: 'kerosene', label: 'Kerosene / Unvented Heater' },
+];
+
+const VULNERABILITY_OPTIONS: VulnerabilityLevel[] = [
+  'infant',
+  'elderly',
+  'respiratory_asthma',
+  'cardiovascular',
+];
 
 export const RoutinePlanner: React.FC = () => {
   const { profile, updateProfile, routinePlan, regenerateRoutine, isAiGenerating } = useSmogApp();
   const [showConfig, setShowConfig] = useState<boolean>(false);
-
-  const commuteOptions: { id: CommuteMode; label: string }[] = [
-    { id: 'solo_car', label: 'Solo Petrol/Diesel Car' },
-    { id: 'carpool', label: 'Carpool (Shared Ride)' },
-    { id: 'bus', label: 'Public Transit Bus' },
-    { id: 'electric_metro', label: 'Electric Metro / Train' },
-    { id: 'work_from_home', label: 'Work From Home (Remote)' },
-  ];
-
-  const heatingOptions: { id: HomeHeatingType; label: string }[] = [
-    { id: 'electric_radiator', label: 'Electric Oil-filled Radiator' },
-    { id: 'heat_pump', label: 'Inverter Heat Pump' },
-    { id: 'natural_gas', label: 'Natural Gas Piped Heating' },
-    { id: 'biomass_wood', label: 'Biomass / Firewood / Coal' },
-    { id: 'kerosene', label: 'Kerosene / Unvented Heater' },
-  ];
 
   const toggleVulnerability = (vuln: VulnerabilityLevel) => {
     const exists = profile.vulnerableMembers.includes(vuln);
@@ -45,10 +56,10 @@ export const RoutinePlanner: React.FC = () => {
     if (!routinePlan) return;
     const blob = new Blob([JSON.stringify(routinePlan, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `smogshield-routine-${profile.city.replace(/[^a-zA-Z0-9]/g, '_')}-${routinePlan.date}.json`;
-    a.click();
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.href = url;
+    downloadAnchor.download = `smogshield-routine-${profile.city.replace(/[^a-zA-Z0-9]/g, '_')}-${routinePlan.date}.json`;
+    downloadAnchor.click();
     URL.revokeObjectURL(url);
   };
 
@@ -120,25 +131,22 @@ export const RoutinePlanner: React.FC = () => {
                 onChange={(e) => updateProfile({ primaryCommute: e.target.value as CommuteMode })}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               >
-                {commuteOptions.map(opt => (
+                {COMMUTE_OPTIONS.map(opt => (
                   <option key={opt.id} value={opt.id}>{opt.label}</option>
                 ))}
               </select>
             </div>
 
-            {/* Commute Distance */}
+            {/* Commute Distance using Reusable SliderControl */}
             <div>
-              <label htmlFor="commute-dist" className="block text-xs font-semibold text-slate-300 mb-1">
-                One-Way Distance: {profile.commuteDistanceKm} km
-              </label>
-              <input
+              <SliderControl
                 id="commute-dist"
-                type="range"
-                min="2"
-                max="50"
+                label="One-Way Distance"
                 value={profile.commuteDistanceKm}
-                onChange={(e) => updateProfile({ commuteDistanceKm: parseInt(e.target.value, 10) })}
-                className="w-full accent-emerald-500 cursor-pointer"
+                min={2}
+                max={50}
+                unit=" km"
+                onChange={(val) => updateProfile({ commuteDistanceKm: val })}
               />
             </div>
 
@@ -153,7 +161,7 @@ export const RoutinePlanner: React.FC = () => {
                 onChange={(e) => updateProfile({ heatingType: e.target.value as HomeHeatingType })}
                 className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               >
-                {heatingOptions.map(opt => (
+                {HEATING_OPTIONS.map(opt => (
                   <option key={opt.id} value={opt.id}>{opt.label}</option>
                 ))}
               </select>
@@ -166,13 +174,13 @@ export const RoutinePlanner: React.FC = () => {
               High-Risk Household Members (Adjusts Safety Margins)
             </span>
             <div className="flex flex-wrap gap-2">
-              {(['infant', 'elderly', 'respiratory_asthma', 'cardiovascular'] as VulnerabilityLevel[]).map((v) => {
-                const isSelected = profile.vulnerableMembers.includes(v);
+              {VULNERABILITY_OPTIONS.map((vuln) => {
+                const isSelected = profile.vulnerableMembers.includes(vuln);
                 return (
                   <button
-                    key={v}
+                    key={vuln}
                     type="button"
-                    onClick={() => toggleVulnerability(v)}
+                    onClick={() => toggleVulnerability(vuln)}
                     aria-pressed={isSelected}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
                       isSelected
@@ -181,7 +189,7 @@ export const RoutinePlanner: React.FC = () => {
                     }`}
                   >
                     {isSelected ? '✓ ' : '+ '}
-                    {v.replace('_', ' ').toUpperCase()}
+                    {vuln.replace('_', ' ').toUpperCase()}
                   </button>
                 );
               })}
@@ -190,51 +198,38 @@ export const RoutinePlanner: React.FC = () => {
         </section>
       )}
 
-      {/* Routine Impact Summary Cards */}
+      {/* Routine Impact Summary Cards with Reusable MetricCard */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-slate-800/70 border border-slate-700/80 rounded-xl p-4 flex items-center space-x-3">
-          <div className="p-2.5 bg-emerald-500/20 text-emerald-400 rounded-lg">
-            <TrendingDown className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-white">
-              {routinePlan?.totalPm25AvoidedMicrograms ?? 280} µg
-            </div>
-            <div className="text-xs text-slate-400">Avoided PM2.5 Inhalation</div>
-          </div>
-        </div>
+        <MetricCard
+          label="Avoided PM2.5 Inhalation"
+          value={routinePlan?.totalPm25AvoidedMicrograms ?? 280}
+          unit=" µg"
+          accentColor="emerald"
+          icon={<TrendingDown className="w-5 h-5" />}
+        />
 
-        <div className="bg-slate-800/70 border border-slate-700/80 rounded-xl p-4 flex items-center space-x-3">
-          <div className="p-2.5 bg-cyan-500/20 text-cyan-400 rounded-lg">
-            <Zap className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-white">
-              {routinePlan?.totalCo2SavedKg.toFixed(1) ?? '3.8'} kg
-            </div>
-            <div className="text-xs text-slate-400">Direct Daily CO2 Prevented</div>
-          </div>
-        </div>
+        <MetricCard
+          label="Direct Daily CO2 Prevented"
+          value={routinePlan?.totalCo2SavedKg.toFixed(1) ?? '3.8'}
+          unit=" kg"
+          accentColor="cyan"
+          icon={<Zap className="w-5 h-5" />}
+        />
 
-        <div className="bg-slate-800/70 border border-slate-700/80 rounded-xl p-4 flex items-center space-x-3">
-          <div className="p-2.5 bg-amber-500/20 text-amber-400 rounded-lg">
-            <Shield className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-white">
-              +{routinePlan?.healthRiskIndexReductionPercent ?? 75}%
-            </div>
-            <div className="text-xs text-slate-400">Respiratory Protection Index</div>
-          </div>
-        </div>
+        <MetricCard
+          label="Respiratory Protection Index"
+          value={`+${routinePlan?.healthRiskIndexReductionPercent ?? 75}%`}
+          accentColor="amber"
+          icon={<Shield className="w-5 h-5" />}
+        />
       </div>
 
       {/* GenAI Schedule Timeline */}
       <section role="region" aria-label="Detailed Daily Routine Timeline" className="space-y-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Clock className="w-4 h-4 text-emerald-400" />
-          Optimized Winter Smog Daily Protocol
-        </h3>
+        <SectionHeader
+          title="Optimized Winter Smog Daily Protocol"
+          icon={<Clock className="w-4 h-4 text-emerald-400" />}
+        />
 
         <div className="space-y-4">
           {routinePlan?.schedule.map((item, idx) => (
@@ -256,13 +251,7 @@ export const RoutinePlanner: React.FC = () => {
                 </div>
 
                 <div className="flex items-center space-x-2">
-                  <span className={`text-xs font-bold uppercase px-2.5 py-1 rounded-full ${
-                    item.outdoorRisk === 'extreme' ? 'bg-rose-950 text-rose-300 border border-rose-800' :
-                    item.outdoorRisk === 'high' ? 'bg-amber-950 text-amber-300 border border-amber-800' :
-                    'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                  }`}>
-                    {item.outdoorRisk} Risk
-                  </span>
+                  <RiskBadge level={item.outdoorRisk} />
                   <span className={`text-xs font-semibold px-2 py-1 rounded-md ${
                     item.ventilationSafe ? 'bg-emerald-900/60 text-emerald-300' : 'bg-slate-900 text-slate-400'
                   }`}>

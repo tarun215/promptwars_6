@@ -1,9 +1,7 @@
 import React from 'react';
 import {
   AlertTriangle,
-  Flame,
   Activity,
-  Droplets,
   Thermometer,
   ShieldCheck,
   Leaf,
@@ -13,6 +11,9 @@ import {
   Info,
 } from 'lucide-react';
 import { useSmogApp } from '../context/SmogAppContext';
+import { MetricCard } from './common/MetricCard';
+import { RiskBadge } from './common/RiskBadge';
+import { SectionHeader } from './common/SectionHeader';
 
 export const DashboardOverview: React.FC = () => {
   const { airQuality, profile, routinePlan, setSelectedTab } = useSmogApp();
@@ -59,59 +60,59 @@ export const DashboardOverview: React.FC = () => {
         </section>
       )}
 
-      {/* Grid: AQI Metrics & Real-Time Air Composition */}
+      {/* Grid: AQI Metrics & Real-Time Air Composition using Reusable MetricCard */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* AQI & PM2.5 Card */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>Air Quality Index</span>
-            <Activity className="w-4 h-4 text-rose-400" aria-hidden="true" />
-          </div>
-          <div className="flex items-baseline space-x-2">
-            <span className="text-4xl font-extrabold text-white">{airQuality.aqi}</span>
-            <span className="text-xs font-bold text-rose-400 uppercase tracking-wide">
-              {airQuality.category}
-            </span>
-          </div>
-          <div className="mt-3 text-xs text-slate-300 border-t border-slate-700/60 pt-2 flex justify-between">
-            <span>PM2.5: <strong className="text-white">{airQuality.pm25} µg/m³</strong></span>
-            <span className="text-rose-400 font-medium">{(airQuality.pm25 / 15).toFixed(0)}x WHO limit</span>
-          </div>
-        </div>
+        <MetricCard
+          label="Air Quality Index"
+          value={airQuality.aqi}
+          accentColor={airQuality.aqi > 300 ? 'purple' : airQuality.aqi > 200 ? 'rose' : 'amber'}
+          subtitle={`Category: ${airQuality.category}`}
+          icon={<Activity className="w-4 h-4" />}
+          footer={
+            <>
+              <span>PM2.5: <strong className="text-white">{airQuality.pm25} µg/m³</strong></span>
+              <span className="text-rose-400 font-medium">{(airQuality.pm25 / 15).toFixed(0)}x WHO limit</span>
+            </>
+          }
+        />
 
         {/* Secondary Pollutants & Weather */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>Atmospheric State</span>
-            <Thermometer className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-          </div>
-          <div className="flex items-baseline space-x-3">
-            <span className="text-3xl font-extrabold text-white">{airQuality.temperatureC}°C</span>
-            <span className="text-xs text-slate-300 flex items-center gap-1">
-              <Droplets className="w-3.5 h-3.5 text-blue-400" /> {airQuality.humidityPercent}% RH
-            </span>
-          </div>
-          <div className="mt-3 text-xs text-slate-300 border-t border-slate-700/60 pt-2 flex justify-between">
-            <span>PM10: <strong className="text-white">{airQuality.pm10} µg/m³</strong></span>
-            <span>NO2: <strong className="text-white">{airQuality.no2} ppb</strong></span>
-          </div>
-        </div>
+        <MetricCard
+          label="Atmospheric State"
+          value={`${airQuality.temperatureC}°C`}
+          accentColor="cyan"
+          icon={<Thermometer className="w-4 h-4" />}
+          subtitle={`${airQuality.humidityPercent}% Relative Humidity`}
+          footer={
+            <>
+              <span>PM10: <strong className="text-white">{airQuality.pm10} µg/m³</strong></span>
+              <span>NO2: <strong className="text-white">{airQuality.no2} ppb</strong></span>
+            </>
+          }
+        />
 
         {/* Family Shield Status */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>Household Protection</span>
-            <Users className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-          </div>
-          <div className="text-sm font-semibold text-white">
-            {profile.name} ({profile.householdSize} members)
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1">
-            {profile.vulnerableMembers.map((v, i) => (
-              <span key={i} className="text-[11px] bg-emerald-950/80 text-emerald-300 border border-emerald-800/60 px-2 py-0.5 rounded">
-                🛡️ {v.replace('_', ' ')}
-              </span>
-            ))}
+        <div
+          role="region"
+          aria-label="Household Protection"
+          className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 shadow-sm flex flex-col justify-between"
+        >
+          <div>
+            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
+              <span>Household Protection</span>
+              <Users className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            </div>
+            <div className="text-sm font-semibold text-white">
+              {profile.name} ({profile.householdSize} members)
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {profile.vulnerableMembers.map((vuln, idx) => (
+                <span key={idx} className="text-[11px] bg-emerald-950/80 text-emerald-300 border border-emerald-800/60 px-2 py-0.5 rounded">
+                  🛡️ {vuln.replace('_', ' ')}
+                </span>
+              ))}
+            </div>
           </div>
           <div className="mt-3 text-xs text-slate-400 border-t border-slate-700/60 pt-2">
             Indoor Purifier: <strong className="text-emerald-400">{profile.hasAirPurifier ? profile.purifierType.replace(/_/g, ' ') : 'None'}</strong>
@@ -119,20 +120,19 @@ export const DashboardOverview: React.FC = () => {
         </div>
 
         {/* Direct Impact Summary */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-5 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>Routine Impact Avoidance</span>
-            <TrendingDown className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-          </div>
-          <div className="text-2xl font-extrabold text-emerald-400">
-            +{routinePlan?.healthRiskIndexReductionPercent ?? 74}%
-          </div>
-          <p className="text-xs text-slate-300 mt-1">Health risk drop via coordinated routine</p>
-          <div className="mt-3 text-xs text-slate-300 border-t border-slate-700/60 pt-2 flex justify-between">
-            <span>Inhaled PM2.5 Cut: <strong className="text-emerald-300">{routinePlan?.totalPm25AvoidedMicrograms ?? 310} µg</strong></span>
-            <span>CO2: <strong className="text-emerald-300">{routinePlan?.totalCo2SavedKg ?? 4.2} kg</strong></span>
-          </div>
-        </div>
+        <MetricCard
+          label="Routine Impact Avoidance"
+          value={`+${routinePlan?.healthRiskIndexReductionPercent ?? 74}%`}
+          accentColor="emerald"
+          icon={<TrendingDown className="w-4 h-4" />}
+          subtitle="Health risk drop via coordinated routine"
+          footer={
+            <>
+              <span>Inhaled PM2.5 Cut: <strong className="text-emerald-300">{routinePlan?.totalPm25AvoidedMicrograms ?? 310} µg</strong></span>
+              <span>CO2: <strong className="text-emerald-300">{routinePlan?.totalCo2SavedKg ?? 4.2} kg</strong></span>
+            </>
+          }
+        />
       </div>
 
       {/* Action Plan & Quick Navigation Cards */}
@@ -143,24 +143,21 @@ export const DashboardOverview: React.FC = () => {
           aria-labelledby="routine-snapshot-title"
           className="lg:col-span-2 bg-slate-800/60 border border-slate-700 rounded-xl p-6 shadow-md"
         >
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 id="routine-snapshot-title" className="text-lg font-bold text-white flex items-center gap-2">
-                <Leaf className="w-5 h-5 text-emerald-400" />
-                Personalized Low-Emission Schedule Snapshot
-              </h2>
-              <p className="text-xs text-slate-400">
-                Grounded in thermal inversion forecasts and household commute
-              </p>
-            </div>
-            <button
-              onClick={() => setSelectedTab('routine')}
-              className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 focus:outline-none focus:underline"
-            >
-              <span>Full Schedule</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <SectionHeader
+            id="routine-snapshot-title"
+            title="Personalized Low-Emission Schedule Snapshot"
+            description="Grounded in thermal inversion forecasts and household commute"
+            icon={<Leaf className="w-5 h-5 text-emerald-400" />}
+            rightAction={
+              <button
+                onClick={() => setSelectedTab('routine')}
+                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 focus:outline-none focus:underline"
+              >
+                <span>Full Schedule</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            }
+          />
 
           <div className="space-y-3">
             {routinePlan?.schedule.slice(0, 3).map((item) => (
@@ -171,13 +168,7 @@ export const DashboardOverview: React.FC = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono font-semibold text-emerald-400">{item.timeSlot}</span>
-                    <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                      item.outdoorRisk === 'extreme' ? 'bg-rose-950 text-rose-300 border border-rose-800' :
-                      item.outdoorRisk === 'high' ? 'bg-amber-950 text-amber-300 border border-amber-800' :
-                      'bg-emerald-950 text-emerald-300 border border-emerald-800'
-                    }`}>
-                      {item.outdoorRisk} risk
-                    </span>
+                    <RiskBadge level={item.outdoorRisk} size="sm" />
                   </div>
                   <h3 className="text-sm font-semibold text-white mt-1">{item.activity}</h3>
                   <p className="text-xs text-slate-300 mt-0.5">{item.actionableTip}</p>
@@ -210,19 +201,20 @@ export const DashboardOverview: React.FC = () => {
           className="bg-slate-800/60 border border-slate-700 rounded-xl p-6 shadow-md flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 id="iaq-preview-title" className="text-lg font-bold text-white flex items-center gap-2">
-                <Flame className="w-5 h-5 text-amber-400" />
-                Indoor Air Hack
-              </h2>
-              <button
-                onClick={() => setSelectedTab('iaq')}
-                className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 focus:outline-none focus:underline"
-              >
-                <span>CADR Tool</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <SectionHeader
+              id="iaq-preview-title"
+              title="Indoor Air Hack"
+              icon={<ShieldCheck className="w-5 h-5 text-amber-400" />}
+              rightAction={
+                <button
+                  onClick={() => setSelectedTab('iaq')}
+                  className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 focus:outline-none focus:underline"
+                >
+                  <span>CADR Tool</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              }
+            />
 
             <div className="bg-slate-900/70 border border-slate-700/80 rounded-lg p-4">
               <span className="text-xs font-bold text-amber-400 uppercase tracking-wide">

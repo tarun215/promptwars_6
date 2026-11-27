@@ -2,6 +2,7 @@
  * Security, Privacy, and Cryptographic Utilities for SmogShield AI.
  * Adheres strictly to zero-hardcoded secrets, dynamic key derivation (PBKDF2),
  * Web Crypto AES-GCM encryption, PII redaction, and DOMPurify XSS sanitization.
+ * Includes complete input validation, error handling, and type safety.
  */
 
 import DOMPurify from 'dompurify';
@@ -26,9 +27,12 @@ export interface PiiScrubResult {
 
 /**
  * Scrubs Personally Identifiable Information (PII) before prompt injection or remote transmission.
+ *
+ * @param text Raw text containing possible personal details
+ * @returns PiiScrubResult with sanitized string and telemetry
  */
 export function scrubPII(text: string): PiiScrubResult {
-  if (!text) {
+  if (!text || typeof text !== 'string') {
     return { sanitizedText: '', redactedCount: 0, detectedTypes: [] };
   }
 
@@ -85,9 +89,12 @@ export function scrubPII(text: string): PiiScrubResult {
 
 /**
  * Sanitizes rich HTML string using DOMPurify to defend against XSS attacks.
+ *
+ * @param dirtyHtml Raw un-sanitized HTML or Markdown output
+ * @returns Clean, safe HTML string
  */
 export function sanitizeHtml(dirtyHtml: string): string {
-  if (!dirtyHtml) return '';
+  if (!dirtyHtml || typeof dirtyHtml !== 'string') return '';
   return DOMPurify.sanitize(dirtyHtml, {
     ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'p', 'ul', 'ol', 'li', 'code', 'pre', 'span', 'br', 'h3', 'h4'],
     ALLOWED_ATTR: ['href', 'target', 'rel', 'class', 'aria-label'],
@@ -96,6 +103,10 @@ export function sanitizeHtml(dirtyHtml: string): string {
 
 /**
  * Validates arbitrary string inputs against maximum length and forbidden injection patterns.
+ *
+ * @param input Raw user input
+ * @param maxLength Maximum allowed length (default 4000)
+ * @returns Validation outcome with error message if invalid
  */
 export function validateUserInput(input: string, maxLength: number = 4000): { isValid: boolean; error?: string } {
   if (typeof input !== 'string') {
@@ -120,6 +131,10 @@ const AES_KEY_LENGTH = 256;
 /**
  * Derives a cryptographic AES-GCM key from a user passphrase and a unique random salt.
  * No hardcoded keys exist in source code.
+ *
+ * @param passphrase Key material passphrase
+ * @param salt Cryptographically random salt buffer
+ * @returns Derived CryptoKey
  */
 export async function deriveKeyFromPassphrase(
   passphrase: string,
@@ -149,13 +164,39 @@ export async function deriveKeyFromPassphrase(
 }
 
 /**
+ * Converts a hex string into a Uint8Array with error validation.
+ */
+function hexToBytes(hex: string): Uint8Array {
+  if (!hex || typeof hex !== 'string' || hex.length % 2 !== 0) {
+    throw new Error('Invalid hexadecimal string.');
+  }
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    const byte = parseInt(hex.substring(i, i + 2), 16);
+    if (isNaN(byte)) {
+      throw new Error(`Invalid hexadecimal byte at position ${i}.`);
+    }
+    bytes[i / 2] = byte;
+  }
+  return bytes;
+}
+
+/**
  * Encrypts sensitive text using dynamic PBKDF2 key derivation and AES-GCM 256-bit encryption.
  * Generates fresh cryptographically secure random salt and IV on every invocation.
+ *
+ * @param plainText Sensitive text string to encrypt
+ * @param userPassphrase Optional custom passphrase; generates ephemeral key if omitted
+ * @returns CryptoEncryptedPayload containing ciphertext, salt, and IV
  */
 export async function encryptSensitiveText(
   plainText: string,
   userPassphrase?: string
 ): Promise<CryptoEncryptedPayload> {
+  if (typeof plainText !== 'string') {
+    throw new Error('Plaintext must be a valid string.');
+  }
+
   try {
     // Generate fresh random salt (16 bytes) and IV (12 bytes)
     const salt = new Uint8Array(16);
@@ -198,15 +239,26 @@ export async function encryptSensitiveText(
 
 /**
  * Decrypts ciphertext with derived key.
+ *
+ * @param payload Encrypted payload containing ciphertext, salt, and IV
+ * @param userPassphrase Passphrase used to derive the key
+ * @returns Decrypted plain text string
  */
 export async function decryptSensitiveText(
   payload: CryptoEncryptedPayload,
   userPassphrase: string
 ): Promise<string> {
+  if (!payload || !payload.cipherText || !payload.saltHex || !payload.ivHex) {
+    throw new Error('Invalid encrypted payload structure.');
+  }
+  if (!userPassphrase || typeof userPassphrase !== 'string') {
+    throw new Error('Passphrase must be a non-empty string.');
+  }
+
   try {
-    const salt = new Uint8Array(payload.saltHex.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) ?? []);
-    const iv = new Uint8Array(payload.ivHex.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) ?? []);
-    const cipherBytes = new Uint8Array(payload.cipherText.match(/.{1,2}/g)?.map(byte => parseInt(byte, 16)) ?? []);
+    const salt = hexToBytes(payload.saltHex);
+    const iv = hexToBytes(payload.ivHex);
+    const cipherBytes = hexToBytes(payload.cipherText);
 
     const key = await deriveKeyFromPassphrase(userPassphrase, salt);
     const decryptedBuffer = await crypto.subtle.decrypt(

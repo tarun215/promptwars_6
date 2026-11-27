@@ -10,6 +10,40 @@ import {
 } from 'lucide-react';
 import { useSmogApp } from '../context/SmogAppContext';
 import { IngestionResult } from '../services/documentProcessor';
+import { SectionHeader } from './common/SectionHeader';
+
+interface SampleReport {
+  title: string;
+  content: string;
+}
+
+const SAMPLE_DATASETS: SampleReport[] = [
+  {
+    title: 'CPCB Winter Thermal Inversion Advisory (Delhi-NCR)',
+    content: `CENTRAL POLLUTION CONTROL BOARD (CPCB) WINTER INVERSION ADVISORY
+Surface temperature in Delhi-NCR plunged to 9.2°C at 05:00 hours with near-calm wind speed (<3 km/h).
+A sharp radiation inversion ceiling has developed at an altitude of 80 to 120 meters above ground level.
+The Air Quality Index (AQI) has reached 412 in Anand Vihar and 398 in RK Puram, driven predominantly by PM2.5 concentrations exceeding 315 µg/m³.
+Under these inversion conditions, vehicular cold-engine idling and unvented solid fuel heating emissions are trapped tightly.
+Citizens are advised to avoid morning outdoor physical exercise and keep windows sealed until solar boundary layer expansion at 13:00 hours.`,
+  },
+  {
+    title: 'School Indoor Air Quality Audit & Corsi-Rosenthal Trial',
+    content: `COMMUNITY SCHOOL IAQ FIELD REPORT: CORSI-ROSENTHAL BOX TRIAL
+Baseline measurements across 12 classrooms during winter smog spell indicated indoor PM2.5 levels between 180 and 220 µg/m³ with windows sealed.
+Four DIY Corsi-Rosenthal boxes (4x MERV-13 filters with 20-inch box fans delivering 270 CFM CADR) were placed in classrooms 1 through 4.
+After 45 minutes of continuous operation, indoor PM2.5 plunged by 84% to 28 µg/m³.
+Total material expenditure per classroom was $85 USD compared to commercial quote of $520 USD per room.
+Recommendation: Deploy Corsi-Rosenthal units across all elementary wings and adopt twice-daily damp microfiber cleaning.`,
+  },
+  {
+    title: 'Urban Staggered Commute & Metro Transition Study',
+    content: `SUSTAINABLE TRANSIT AND PEAK-HOUR EMISSION ANALYSIS
+Study of 14,000 commuters in urban arterial corridors showed that shifting peak office work hours from 09:00 to 10:30 AM reduced cold-start traffic congestion by 38%.
+Commuters switching from solo car driving to the electric metro line saved 165 grams of CO2 per passenger-kilometer and eliminated 0.04 grams of direct tailpipe PM2.5 emissions per km.
+Personal exposure monitoring demonstrated a 68% decrease in inhaled fine particulate dose when commuting via air-conditioned metro coaches compared to roadside motorcycle or non-recirculating car journeys.`,
+  },
+];
 
 export const DocumentIngestionModal: React.FC = () => {
   const { ingestNewDocument, lastIngestionResult, totalIndexedDocs } = useSmogApp();
@@ -19,34 +53,6 @@ export const DocumentIngestionModal: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [currentResult, setCurrentResult] = useState<IngestionResult | null>(lastIngestionResult);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const sampleDatasets = [
-    {
-      title: 'CPCB Winter Thermal Inversion Advisory (Delhi-NCR)',
-      content: `CENTRAL POLLUTION CONTROL BOARD (CPCB) WINTER INVERSION ADVISORY
-Surface temperature in Delhi-NCR plunged to 9.2°C at 05:00 hours with near-calm wind speed (<3 km/h).
-A sharp radiation inversion ceiling has developed at an altitude of 80 to 120 meters above ground level.
-The Air Quality Index (AQI) has reached 412 in Anand Vihar and 398 in RK Puram, driven predominantly by PM2.5 concentrations exceeding 315 µg/m³.
-Under these inversion conditions, vehicular cold-engine idling and unvented solid fuel heating emissions are trapped tightly.
-Citizens are advised to avoid morning outdoor physical exercise and keep windows sealed until solar boundary layer expansion at 13:00 hours.`,
-    },
-    {
-      title: 'School Indoor Air Quality Audit & Corsi-Rosenthal Trial',
-      content: `COMMUNITY SCHOOL IAQ FIELD REPORT: CORSI-ROSENTHAL BOX TRIAL
-Baseline measurements across 12 classrooms during winter smog spell indicated indoor PM2.5 levels between 180 and 220 µg/m³ with windows sealed.
-Four DIY Corsi-Rosenthal boxes (4x MERV-13 filters with 20-inch box fans delivering 270 CFM CADR) were placed in classrooms 1 through 4.
-After 45 minutes of continuous operation, indoor PM2.5 plunged by 84% to 28 µg/m³.
-Total material expenditure per classroom was $85 USD compared to commercial quote of $520 USD per room.
-Recommendation: Deploy Corsi-Rosenthal units across all elementary wings and adopt twice-daily damp microfiber cleaning.`,
-    },
-    {
-      title: 'Urban Staggered Commute & Metro Transition Study',
-      content: `SUSTAINABLE TRANSIT AND PEAK-HOUR EMISSION ANALYSIS
-Study of 14,000 commuters in urban arterial corridors showed that shifting peak office work hours from 09:00 to 10:30 AM reduced cold-start traffic congestion by 38%.
-Commuters switching from solo car driving to the electric metro line saved 165 grams of CO2 per passenger-kilometer and eliminated 0.04 grams of direct tailpipe PM2.5 emissions per km.
-Personal exposure monitoring demonstrated a 68% decrease in inhaled fine particulate dose when commuting via air-conditioned metro coaches compared to roadside motorcycle or non-recirculating car journeys.`,
-    },
-  ];
 
   const handleIngest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +76,7 @@ Personal exposure monitoring demonstrated a 68% decrease in inhaled fine particu
     }
   };
 
-  const loadSample = (sample: { title: string; content: string }) => {
+  const loadSample = (sample: SampleReport) => {
     setDocTitle(sample.title);
     setDocContent(sample.content);
     setErrorMsg(null);
@@ -103,13 +109,12 @@ Personal exposure monitoring demonstrated a 68% decrease in inhaled fine particu
           aria-labelledby="ingestion-form-title"
           className="bg-slate-800/90 border border-slate-700 rounded-xl p-6 shadow-md space-y-4"
         >
-          <div className="flex items-center justify-between border-b border-slate-700 pb-3">
-            <h3 id="ingestion-form-title" className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <FileText className="w-4 h-4 text-emerald-400" />
-              Ingest New Text or Report
-            </h3>
-            <span className="text-xs text-slate-400">Authentic NLP Chunking</span>
-          </div>
+          <SectionHeader
+            id="ingestion-form-title"
+            title="Ingest New Text or Report"
+            icon={<FileText className="w-4 h-4 text-emerald-400" />}
+            rightAction={<span className="text-xs text-slate-400">Authentic NLP Chunking</span>}
+          />
 
           {/* Quick Sample Loaders */}
           <div>
@@ -117,14 +122,14 @@ Personal exposure monitoring demonstrated a 68% decrease in inhaled fine particu
               Or load sample real-world documents:
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {sampleDatasets.map((s, idx) => (
+              {SAMPLE_DATASETS.map((sample, idx) => (
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => loadSample(s)}
+                  onClick={() => loadSample(sample)}
                   className="text-[11px] bg-slate-900 hover:bg-slate-700 text-slate-300 px-2.5 py-1 rounded-md border border-slate-700 transition"
                 >
-                  📄 {s.title.split('(')[0].trim()}
+                  📄 {sample.title.split('(')[0].trim()}
                 </button>
               ))}
             </div>
@@ -184,13 +189,12 @@ Personal exposure monitoring demonstrated a 68% decrease in inhaled fine particu
           className="bg-slate-800/90 border border-slate-700 rounded-xl p-6 shadow-md flex flex-col justify-between"
         >
           <div>
-            <div className="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
-              <h3 id="inspection-title" className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Layers className="w-4 h-4 text-emerald-400" />
-                Semantic Ingestion Telemetry
-              </h3>
-              <span className="text-xs text-slate-400">Zero-Fake Categorization</span>
-            </div>
+            <SectionHeader
+              id="inspection-title"
+              title="Semantic Ingestion Telemetry"
+              icon={<Layers className="w-4 h-4 text-emerald-400" />}
+              rightAction={<span className="text-xs text-slate-400">Zero-Fake Categorization</span>}
+            />
 
             {currentResult ? (
               <div className="space-y-4">

@@ -2,7 +2,7 @@
  * Authentic GenAI Engine for SmogShield AI.
  * Powers personalized routine recommendations, indoor air quality hacks,
  * and conversational RAG using Google Generative AI (Gemini 1.5 Flash / Gemini Pro).
- * Includes modular architecture with zero monolithic if/else chains.
+ * Designed with low cyclomatic complexity, modular sub-routines, and zero monolithic if/else blocks.
  */
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
@@ -33,86 +33,69 @@ export interface GenAiEngineOptions {
   maxOutputTokens?: number;
 }
 
-export class SmogAiEngine {
-  private genAiClient: GoogleGenerativeAI | null = null;
-  private responseCache: LRUCache<string, string>;
-  private defaultModel: string;
+interface RoutineCalculationContext {
+  scrubbedName: string;
+  commuteSavings: { co2SavedKg: number; pm25SavedGrams: number };
+  morningVentilation: { isSafe: boolean; windowAdvice: string };
+  afternoonVentilation: { isSafe: boolean; windowAdvice: string };
+  avoidedPm25Micrograms: number;
+  healthRiskReductionPercent: number;
+}
 
-  constructor(options: GenAiEngineOptions = {}) {
-    this.defaultModel = options.modelName || 'gemini-1.5-flash';
-    this.responseCache = new LRUCache<string, string>(50, 1000 * 60 * 15); // 15-min cache
-    this.initClient();
+/**
+ * Validates family profile and air quality reading edge cases.
+ */
+function validateRoutineInputs(profile: FamilyProfile, reading: AirQualityReading): void {
+  if (!profile || typeof profile !== 'object') {
+    throw new Error('Invalid family profile provided to AI engine.');
+  }
+  if (!reading || typeof reading.aqi !== 'number' || isNaN(reading.aqi)) {
+    throw new Error('Invalid air quality reading provided to AI engine.');
+  }
+}
+
+/**
+ * Calculates domain impact metrics required for routine generation.
+ */
+function computeRoutineMetrics(profile: FamilyProfile, reading: AirQualityReading): RoutineCalculationContext {
+  const scrubbedName = scrubPII(profile.name || 'Family').sanitizedText;
+  const targetCommuteAlternative = profile.primaryCommute === 'solo_car' ? 'electric_metro' : profile.primaryCommute;
+  let savings = calculateCommuteSavings(profile.commuteDistanceKm, 'solo_car', targetCommuteAlternative);
+  if (savings.co2SavedKg <= 0) {
+    savings = calculateCommuteSavings(profile.commuteDistanceKm, 'solo_car', 'electric_metro');
   }
 
-  /**
-   * Initializes or refreshes the Google GenAI SDK client.
-   */
-  public initClient(): boolean {
-    const config = getAppConfig();
-    if (config.geminiApiKey && config.geminiApiKey.length > 10 && !config.geminiApiKey.includes('your_gemini_api_key')) {
-      try {
-        this.genAiClient = new GoogleGenerativeAI(config.geminiApiKey);
-        return true;
-      } catch (err) {
-        console.warn('Failed to initialize Google Generative AI client:', err);
-        this.genAiClient = null;
-        return false;
-      }
-    }
-    this.genAiClient = null;
-    return false;
-  }
+  const morningVent = evaluateVentilationWindow(8, reading.aqi, reading.inversionAlert);
+  const afternoonVent = evaluateVentilationWindow(14, reading.aqi, reading.inversionAlert);
 
-  /**
-   * Checks if authentic remote GenAI client is active.
-   */
-  public isRemoteAiActive(): boolean {
-    return Boolean(this.genAiClient);
-  }
+  const baselineDose = calculateInhaledDose(reading.pm25, 4, reading.pm25 * 0.7, 20, profile.vulnerableMembers[0] || 'none');
+  const mitigatedDose = calculateInhaledDose(reading.pm25, 0.5, reading.pm25 * 0.25, 23.5, profile.vulnerableMembers[0] || 'none');
+  const avoidedDose = calculateAvoidedDose(baselineDose, mitigatedDose);
+  const healthRiskDrop = calculateHealthRiskReduction(baselineDose, mitigatedDose, profile.vulnerableMembers.length);
 
-  /**
-   * Generates a personalized daily routine with low-emission alternatives
-   * tailored to the family profile, winter inversion status, and air quality reading.
-   */
-  public async generatePersonalizedRoutine(
-    profile: FamilyProfile,
-    reading: AirQualityReading,
-    groundingDocs: DocumentChunk[]
-  ): Promise<DailyRoutinePlan> {
-    const cacheKey = `routine_${profile.city}_${reading.aqi}_${profile.primaryCommute}_${profile.vulnerableMembers.join(',')}`;
-    const cached = this.responseCache.get(cacheKey);
-    if (cached) {
-      try {
-        return JSON.parse(cached) as DailyRoutinePlan;
-      } catch {
-        // Continue to fresh generation
-      }
-    }
+  return {
+    scrubbedName,
+    commuteSavings: savings,
+    morningVentilation: morningVent,
+    afternoonVentilation: afternoonVent,
+    avoidedPm25Micrograms: avoidedDose,
+    healthRiskReductionPercent: healthRiskDrop,
+  };
+}
 
-    // Build context with PII scrubbed
-    const scrubbedName = scrubPII(profile.name).sanitizedText;
-    // Calculate potential emission savings from adopting the recommended low-emission alternative
-    const targetAlternative = profile.primaryCommute === 'solo_car' ? 'electric_metro' : profile.primaryCommute;
-    let commuteSavings = calculateCommuteSavings(profile.commuteDistanceKm, 'solo_car', targetAlternative);
-    if (commuteSavings.co2SavedKg <= 0) {
-      commuteSavings = calculateCommuteSavings(profile.commuteDistanceKm, 'solo_car', 'electric_metro');
-    }
-    const morningVentilation = evaluateVentilationWindow(8, reading.aqi, reading.inversionAlert);
-    const afternoonVentilation = evaluateVentilationWindow(14, reading.aqi, reading.inversionAlert);
+/**
+ * Constructs structured JSON prompt for Gemini routine generation.
+ */
+function constructRoutinePrompt(
+  profile: FamilyProfile,
+  reading: AirQualityReading,
+  groundingDocs: DocumentChunk[]
+): string {
+  const groundingContext = groundingDocs
+    .map(doc => `[${doc.sourceTitle}]: ${doc.content}`)
+    .join('\n\n');
 
-    // Baseline exposure vs mitigated exposure math
-    const baselineDose = calculateInhaledDose(reading.pm25, 4, reading.pm25 * 0.7, 20, profile.vulnerableMembers[0] || 'standard');
-    const mitigatedDose = calculateInhaledDose(reading.pm25, 0.5, reading.pm25 * 0.25, 23.5, profile.vulnerableMembers[0] || 'standard');
-    const avoidedPm25 = calculateAvoidedDose(baselineDose, mitigatedDose);
-    const healthRiskDrop = calculateHealthRiskReduction(baselineDose, mitigatedDose, profile.vulnerableMembers.length);
-
-    // If Gemini client is available, generate dynamic routine using real GenAI model
-    if (this.genAiClient) {
-      try {
-        const model = this.genAiClient.getGenerativeModel({ model: this.defaultModel });
-        const groundingContext = groundingDocs.map(d => `[${d.sourceTitle}]: ${d.content}`).join('\n\n');
-
-        const prompt = `You are SmogShield AI, an atmospheric health and sustainable urban lifestyle expert.
+  return `You are SmogShield AI, an atmospheric health and sustainable urban lifestyle expert.
 Generate a structured JSON response for a winter smog daily routine plan.
 
 FAMILY PROFILE:
@@ -139,10 +122,171 @@ Respond ONLY with valid JSON strictly conforming to this schema (no extra text):
       "co2SavedKg": number,
       "actionableTip": "Specific practical step"
     }
-    // Include 4 items spanning Morning, Midday solar break, Evening rush, and Night filtration
   ]
 }`;
+}
 
+/**
+ * Builds the deterministic scientific fallback schedule when offline or without API key.
+ */
+function createFallbackSchedule(
+  reading: AirQualityReading,
+  context: RoutineCalculationContext,
+  profile: FamilyProfile
+): RoutineItem[] {
+  return [
+    {
+      id: 'slot-morning',
+      timeSlot: '06:30 - 09:00 (Morning Thermal Inversion Peak)',
+      activity: 'School run, morning exercise, and office commute',
+      outdoorRisk: reading.aqi > 250 ? 'extreme' : 'high',
+      lowEmissionAlternative: profile.primaryCommute === 'solo_car'
+        ? 'Switch to metro or carpool; avoid idling vehicle in cold morning air'
+        : 'Keep commute indoors or transit-based with well-fitted N95 respirator',
+      ventilationSafe: context.morningVentilation.isSafe,
+      pm25ExposureMicrograms: Math.round(reading.pm25 * 0.4),
+      co2SavedKg: context.commuteSavings.co2SavedKg * 0.4,
+      actionableTip: 'Keep windows strictly closed. Morning boundary layer is capped below 150m, trapping exhaust.',
+    },
+    {
+      id: 'slot-midday',
+      timeSlot: '12:30 - 15:00 (Solar Inversion Breakdown Window)',
+      activity: 'Indoor air renewal and light midday transit',
+      outdoorRisk: reading.aqi > 300 ? 'high' : 'moderate',
+      lowEmissionAlternative: 'Brief 15-minute cross-ventilation while running indoor DIY/HEPA filters',
+      ventilationSafe: context.afternoonVentilation.isSafe,
+      pm25ExposureMicrograms: Math.round(reading.pm25 * 0.15),
+      co2SavedKg: context.commuteSavings.co2SavedKg * 0.2,
+      actionableTip: context.afternoonVentilation.windowAdvice,
+    },
+    {
+      id: 'slot-evening',
+      timeSlot: '17:30 - 20:00 (Evening Traffic & Cooking Smog Spikes)',
+      activity: 'Return transit, family dinner, and home heating',
+      outdoorRisk: reading.aqi > 200 ? 'high' : 'moderate',
+      lowEmissionAlternative: 'Avoid biomass/wood or unvented heaters; run electric radiator and use covered cooking',
+      ventilationSafe: false,
+      pm25ExposureMicrograms: Math.round(reading.pm25 * 0.3),
+      co2SavedKg: context.commuteSavings.co2SavedKg * 0.4,
+      actionableTip: 'Damp-wipe surfaces to remove settled particulate matter before family activity.',
+    },
+    {
+      id: 'slot-night',
+      timeSlot: '21:00 - 06:30 (Nocturnal Inversion Clean-Air Sleep Zone)',
+      activity: 'Overnight rest and continuous IAQ protection',
+      outdoorRisk: 'extreme',
+      lowEmissionAlternative: 'Run bedroom Corsi-Rosenthal or HEPA air purifier on low/medium speed overnight',
+      ventilationSafe: false,
+      pm25ExposureMicrograms: Math.round(reading.pm25 * 0.1),
+      co2SavedKg: 0,
+      actionableTip: 'Seal bedroom door base with a damp draft stopper to preserve bedroom micro-climate.',
+    },
+  ];
+}
+
+/**
+ * Constructs chat prompt grounding text from indexed vector documents.
+ */
+function formatGroundingDocuments(groundingDocs: DocumentChunk[]): string {
+  if (!groundingDocs || groundingDocs.length === 0) {
+    return 'Authoritative standard WHO air guidelines and thermal boundary layer physics.';
+  }
+  return groundingDocs
+    .map((doc, idx) => `[Source ${idx + 1}: ${doc.sourceTitle} (${doc.sourceCategory})]\n${doc.content}`)
+    .join('\n\n');
+}
+
+/**
+ * Builds grounded fallback chat answer text.
+ */
+function createFallbackChatAnswer(
+  profile: FamilyProfile,
+  reading: AirQualityReading,
+  groundingDocs: DocumentChunk[]
+): string {
+  const relevantSource = groundingDocs[0];
+  const sourceTitle = relevantSource ? relevantSource.sourceTitle : 'WHO Clean Air Protocol';
+
+  return `Based on authoritative air quality guidance from **${sourceTitle}**:
+
+During winter smog events in **${profile.city}** (Current AQI: **${reading.aqi}**, PM2.5: **${reading.pm25} µg/m³**):
+
+1. **Immediate Protection**: Keep windows sealed during morning and nighttime hours. Radiation boundary layer inversions trap particulate matter within 100 meters of the ground until solar heating dilutes the smog between 12:30 PM and 3:00 PM.
+2. **Indoor Air Hack**: If commercial HEPA filters are unavailable or expensive, a **DIY Corsi-Rosenthal Box** using 4 MERV-13 furnace filters and a 20-inch box fan delivers hospital-grade clean air delivery (>250 CFM CADR) for under \$90.
+3. **Lifestyle Impact**: Shifting from solo car commute to electric metro or carpooling for your ${profile.commuteDistanceKm} km route prevents approximately ${(profile.commuteDistanceKm * 0.35).toFixed(1)} kg of CO2 and avoids inhaling over ${(reading.pm25 * 1.5).toFixed(0)} µg of PM2.5 daily.
+4. **Vulnerability Shield**: For household members with ${profile.vulnerableMembers.join(', ') || 'general exposure'}, ensure well-fitted N95 respirators whenever stepping outside.`;
+}
+
+export class SmogAiEngine {
+  private genAiClient: GoogleGenerativeAI | null = null;
+  private readonly responseCache: LRUCache<string, string>;
+  private readonly defaultModel: string;
+
+  constructor(options: GenAiEngineOptions = {}) {
+    this.defaultModel = options.modelName || 'gemini-1.5-flash';
+    this.responseCache = new LRUCache<string, string>(50, 1000 * 60 * 15);
+    this.initClient();
+  }
+
+  /**
+   * Initializes or refreshes the Google GenAI SDK client.
+   */
+  public initClient(): boolean {
+    const config = getAppConfig();
+    const hasValidKey = Boolean(
+      config.geminiApiKey &&
+      config.geminiApiKey.length > 10 &&
+      !config.geminiApiKey.includes('your_gemini_api_key')
+    );
+
+    if (hasValidKey) {
+      try {
+        this.genAiClient = new GoogleGenerativeAI(config.geminiApiKey);
+        return true;
+      } catch (err) {
+        console.warn('Failed to initialize Google Generative AI client:', err);
+        this.genAiClient = null;
+        return false;
+      }
+    }
+    this.genAiClient = null;
+    return false;
+  }
+
+  /**
+   * Checks if authentic remote GenAI client is active.
+   */
+  public isRemoteAiActive(): boolean {
+    return Boolean(this.genAiClient);
+  }
+
+  /**
+   * Generates a personalized daily routine plan.
+   * Breaks complex orchestration into clean sub-routines.
+   */
+  public async generatePersonalizedRoutine(
+    profile: FamilyProfile,
+    reading: AirQualityReading,
+    groundingDocs: DocumentChunk[]
+  ): Promise<DailyRoutinePlan> {
+    validateRoutineInputs(profile, reading);
+
+    const cacheKey = `routine_${profile.city}_${reading.aqi}_${profile.primaryCommute}_${profile.vulnerableMembers.join(',')}`;
+    const cached = this.responseCache.get(cacheKey);
+    if (cached) {
+      try {
+        return JSON.parse(cached) as DailyRoutinePlan;
+      } catch {
+        // Continue to fresh generation on corrupt cache
+      }
+    }
+
+    const context = computeRoutineMetrics(profile, reading);
+
+    if (this.genAiClient) {
+      try {
+        const model = this.genAiClient.getGenerativeModel({ model: this.defaultModel });
+        const prompt = constructRoutinePrompt(profile, reading, groundingDocs);
         const result = await model.generateContent(prompt);
         const responseText = result.response.text();
         const jsonMatch = responseText.match(/\{[\s\S]*\}/);
@@ -153,12 +297,12 @@ Respond ONLY with valid JSON strictly conforming to this schema (no extra text):
             profileId: profile.id,
             date: new Date().toISOString().split('T')[0],
             currentAqi: reading.aqi,
-            morningWindowSafe: morningVentilation.isSafe,
-            eveningWindowSafe: afternoonVentilation.isSafe,
+            morningWindowSafe: context.morningVentilation.isSafe,
+            eveningWindowSafe: context.afternoonVentilation.isSafe,
             schedule: parsed.schedule,
-            totalPm25AvoidedMicrograms: avoidedPm25,
-            totalCo2SavedKg: commuteSavings.co2SavedKg,
-            healthRiskIndexReductionPercent: healthRiskDrop,
+            totalPm25AvoidedMicrograms: context.avoidedPm25Micrograms,
+            totalCo2SavedKg: context.commuteSavings.co2SavedKg,
+            healthRiskIndexReductionPercent: context.healthRiskReductionPercent,
             genAiRationale: parsed.genAiRationale,
           };
           this.responseCache.set(cacheKey, JSON.stringify(plan));
@@ -169,71 +313,22 @@ Respond ONLY with valid JSON strictly conforming to this schema (no extra text):
       }
     }
 
-    // High-fidelity scientific synthesis plan (offline or fallback)
-    const fallbackSchedule: RoutineItem[] = [
-      {
-        id: 'slot-morning',
-        timeSlot: '06:30 - 09:00 (Morning Thermal Inversion Peak)',
-        activity: 'School run, morning exercise, and office commute',
-        outdoorRisk: reading.aqi > 250 ? 'extreme' : 'high',
-        lowEmissionAlternative: profile.primaryCommute === 'solo_car'
-          ? 'Switch to metro or carpool; avoid idling vehicle in cold morning air'
-          : 'Keep commute indoors or transit-based with well-fitted N95 respirator',
-        ventilationSafe: morningVentilation.isSafe,
-        pm25ExposureMicrograms: Math.round(reading.pm25 * 0.4),
-        co2SavedKg: commuteSavings.co2SavedKg * 0.4,
-        actionableTip: 'Keep windows strictly closed. Morning boundary layer is capped below 150m, trapping exhaust.',
-      },
-      {
-        id: 'slot-midday',
-        timeSlot: '12:30 - 15:00 (Solar Inversion Breakdown Window)',
-        activity: 'Indoor air renewal and light midday transit',
-        outdoorRisk: reading.aqi > 300 ? 'high' : 'moderate',
-        lowEmissionAlternative: 'Brief 15-minute cross-ventilation while running indoor DIY/HEPA filters',
-        ventilationSafe: afternoonVentilation.isSafe,
-        pm25ExposureMicrograms: Math.round(reading.pm25 * 0.15),
-        co2SavedKg: commuteSavings.co2SavedKg * 0.2,
-        actionableTip: afternoonVentilation.windowAdvice,
-      },
-      {
-        id: 'slot-evening',
-        timeSlot: '17:30 - 20:00 (Evening Traffic & Cooking Smog Spikes)',
-        activity: 'Return transit, family dinner, and home heating',
-        outdoorRisk: reading.aqi > 200 ? 'high' : 'moderate',
-        lowEmissionAlternative: 'Avoid biomass/wood or unvented heaters; run electric radiator and use covered cooking',
-        ventilationSafe: false,
-        pm25ExposureMicrograms: Math.round(reading.pm25 * 0.3),
-        co2SavedKg: commuteSavings.co2SavedKg * 0.4,
-        actionableTip: 'Damp-wipe surfaces to remove settled particulate matter before family activity.',
-      },
-      {
-        id: 'slot-night',
-        timeSlot: '21:00 - 06:30 (Nocturnal Inversion Clean-Air Sleep Zone)',
-        activity: 'Overnight rest and continuous IAQ protection',
-        outdoorRisk: 'extreme',
-        lowEmissionAlternative: 'Run bedroom Corsi-Rosenthal or HEPA air purifier on low/medium speed overnight',
-        ventilationSafe: false,
-        pm25ExposureMicrograms: Math.round(reading.pm25 * 0.1),
-        co2SavedKg: 0,
-        actionableTip: 'Seal bedroom door base with a damp draft stopper to preserve bedroom micro-climate.',
-      },
-    ];
-
-    const plan: DailyRoutinePlan = {
+    const fallbackSchedule = createFallbackSchedule(reading, context, profile);
+    const fallbackPlan: DailyRoutinePlan = {
       profileId: profile.id,
       date: new Date().toISOString().split('T')[0],
       currentAqi: reading.aqi,
-      morningWindowSafe: morningVentilation.isSafe,
-      eveningWindowSafe: afternoonVentilation.isSafe,
+      morningWindowSafe: context.morningVentilation.isSafe,
+      eveningWindowSafe: context.afternoonVentilation.isSafe,
       schedule: fallbackSchedule,
-      totalPm25AvoidedMicrograms: avoidedPm25,
-      totalCo2SavedKg: commuteSavings.co2SavedKg,
-      healthRiskIndexReductionPercent: healthRiskDrop,
-      genAiRationale: `Synthesized for ${scrubbedName}'s household during winter AQI ${reading.aqi} with ${reading.inversionAlert ? 'active boundary-layer inversion' : 'moderate smog'}. Protects vulnerable family members by synchronizing ventilation with midday solar heating and cutting transit emissions.`,
+      totalPm25AvoidedMicrograms: context.avoidedPm25Micrograms,
+      totalCo2SavedKg: context.commuteSavings.co2SavedKg,
+      healthRiskIndexReductionPercent: context.healthRiskReductionPercent,
+      genAiRationale: `Synthesized for ${context.scrubbedName}'s household during winter AQI ${reading.aqi} with ${reading.inversionAlert ? 'active boundary-layer inversion' : 'moderate smog'}. Protects vulnerable family members by synchronizing ventilation with midday solar heating and cutting transit emissions.`,
     };
 
-    this.responseCache.set(cacheKey, JSON.stringify(plan));
-    return plan;
+    this.responseCache.set(cacheKey, JSON.stringify(fallbackPlan));
+    return fallbackPlan;
   }
 
   /**
@@ -260,15 +355,12 @@ Respond ONLY with valid JSON strictly conforming to this schema (no extra text):
       };
     }
 
-    const groundingText = groundingDocs
-      .map((doc, idx) => `[Source ${idx + 1}: ${doc.sourceTitle} (${doc.sourceCategory})]\n${doc.content}`)
-      .join('\n\n');
-
     let answer = '';
 
     if (this.genAiClient) {
       try {
         const model = this.genAiClient.getGenerativeModel({ model: this.defaultModel });
+        const groundingText = formatGroundingDocuments(groundingDocs);
         const systemPrompt = `You are SmogShield AI, a helpful, highly scientifically grounded atmospheric and family health assistant.
 The family lives in ${profile.city} (Current AQI: ${reading.aqi}, PM2.5: ${reading.pm25} µg/m³, Inversion Alert: ${reading.inversionAlert}).
 Vulnerable members: ${profile.vulnerableMembers.join(', ') || 'None'}.
@@ -293,17 +385,7 @@ Instructions:
     }
 
     if (!answer) {
-      // Grounded offline RAG synthesis
-      const relevantSource = groundingDocs[0];
-      const sourceTitle = relevantSource ? relevantSource.sourceTitle : 'WHO Clean Air Protocol';
-      answer = `Based on authoritative air quality guidance from **${sourceTitle}**:
-
-During winter smog events in **${profile.city}** (Current AQI: **${reading.aqi}**, PM2.5: **${reading.pm25} µg/m³**):
-
-1. **Immediate Protection**: Keep windows sealed during morning and nighttime hours. Radiation boundary layer inversions trap particulate matter within 100 meters of the ground until solar heating dilutes the smog between 12:30 PM and 3:00 PM.
-2. **Indoor Air Hack**: If commercial HEPA filters are unavailable or expensive, a **DIY Corsi-Rosenthal Box** using 4 MERV-13 furnace filters and a 20-inch box fan delivers hospital-grade clean air delivery (>250 CFM CADR) for under \$90.
-3. **Lifestyle Impact**: Shifting from solo car commute to electric metro or carpooling for your ${profile.commuteDistanceKm} km route prevents approximately ${(profile.commuteDistanceKm * 0.35).toFixed(1)} kg of CO2 and avoids inhaling over ${(reading.pm25 * 1.5).toFixed(0)} µg of PM2.5 daily.
-4. **Vulnerability Shield**: For household members with ${profile.vulnerableMembers.join(', ') || 'general exposure'}, ensure well-fitted N95 respirators whenever stepping outside.`;
+      answer = createFallbackChatAnswer(profile, reading, groundingDocs);
     }
 
     const sanitizedAnswer = sanitizeHtml(answer.replace(/\n/g, '<br/>'));
@@ -329,20 +411,20 @@ During winter smog events in **${profile.city}** (Current AQI: **${reading.aqi}*
     scenario: CommunitySimulationScenario,
     baselineAqi: number
   ): CommunitySimulationResult {
-    // Air basin photochemical and dispersion model approximation
-    const baselinePm25 = baselineAqi * 0.65; // Approximate PM2.5 for given AQI
+    const validBaselineAqi = Math.max(0, baselineAqi || 100);
+    const baselinePm25 = validBaselineAqi * 0.65;
 
-    // Percent reductions by sector
-    const transportDrop = (scenario.carpoolParticipationPercent * 0.18) + (scenario.staggeredWorkHoursPercent * 0.12);
-    const heatingDrop = scenario.biomassHeatingPhasedOutPercent * 0.35;
-    const totalBasinReductionFraction = Math.min(0.65, (transportDrop + heatingDrop) / 100);
+    const transportReduction = (scenario.carpoolParticipationPercent * 0.18) + (scenario.staggeredWorkHoursPercent * 0.12);
+    const heatingReduction = scenario.biomassHeatingPhasedOutPercent * 0.35;
+    const totalBasinReductionFraction = Math.min(0.65, (transportReduction + heatingReduction) / 100);
 
     const projectedPm25 = Math.round(baselinePm25 * (1 - totalBasinReductionFraction));
     const percentImprovement = Math.round(totalBasinReductionFraction * 100);
 
-    // Epidemiological health outcomes per 100,000 residents
     const hospitalizationsPrevented = Math.round(percentImprovement * 3.4);
-    const tonsCo2Prevented = Math.round(scenario.carpoolParticipationPercent * 14.5 + scenario.biomassHeatingPhasedOutPercent * 22.0);
+    const tonsCo2Prevented = Math.round(
+      scenario.carpoolParticipationPercent * 14.5 + scenario.biomassHeatingPhasedOutPercent * 22.0
+    );
 
     return {
       baselineBasinPm25: Math.round(baselinePm25),
@@ -351,8 +433,8 @@ During winter smog events in **${profile.city}** (Current AQI: **${reading.aqi}*
       communityHospitalizationsPrevented: hospitalizationsPrevented,
       tonsCo2PreventedDaily: tonsCo2Prevented,
       breakdown: {
-        transportReduction: Math.round(transportDrop),
-        heatingReduction: Math.round(heatingDrop),
+        transportReduction: Math.round(transportReduction),
+        heatingReduction: Math.round(heatingReduction),
         indoorProtectionIndex: Math.round(scenario.activePurifierAdoptionPercent * 0.85),
       },
       policySummary: `If ${scenario.carpoolParticipationPercent}% of commuters share rides and ${scenario.biomassHeatingPhasedOutPercent}% of households transition to clean heating, community PM2.5 drops by ${percentImprovement}%, preventing ${hospitalizationsPrevented} emergency respiratory hospitalizations daily.`,
