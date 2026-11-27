@@ -3,26 +3,31 @@ import { Wind, ShieldAlert, Cpu, Sparkles, Key, FileText } from 'lucide-react';
 import { useSmogApp } from '../context/SmogAppContext';
 import { ApiKeyModal } from './ApiKeyModal';
 
+interface NavTab {
+  id: 'dashboard' | 'routine' | 'iaq' | 'chat' | 'community' | 'ingest';
+  label: string;
+}
+
+const NAV_TABS: NavTab[] = [
+  { id: 'dashboard', label: 'Air Overview' },
+  { id: 'routine', label: 'Low-Emission Routine' },
+  { id: 'iaq', label: 'Indoor Hacks & CADR' },
+  { id: 'chat', label: 'GenAI RAG Advisor' },
+  { id: 'community', label: 'Community Simulator' },
+  { id: 'ingest', label: 'Ingest Reports' },
+];
+
+function getAqiBadgeColor(aqi: number): string {
+  if (aqi <= 50) return 'bg-emerald-500 text-white';
+  if (aqi <= 100) return 'bg-amber-500 text-slate-900';
+  if (aqi <= 200) return 'bg-orange-500 text-white';
+  if (aqi <= 300) return 'bg-rose-600 text-white';
+  return 'bg-purple-700 text-white';
+}
+
 export const Header: React.FC = () => {
   const { airQuality, selectedTab, setSelectedTab, isRemoteAiActive, refreshAiClient, totalIndexedDocs } = useSmogApp();
   const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
-
-  const getAqiColor = (aqi: number): string => {
-    if (aqi <= 50) return 'bg-emerald-500 text-white';
-    if (aqi <= 100) return 'bg-amber-500 text-slate-900';
-    if (aqi <= 200) return 'bg-orange-500 text-white';
-    if (aqi <= 300) return 'bg-rose-600 text-white';
-    return 'bg-purple-700 text-white';
-  };
-
-  const navTabs: { id: 'dashboard' | 'routine' | 'iaq' | 'chat' | 'community' | 'ingest'; label: string }[] = [
-    { id: 'dashboard', label: 'Air Overview' },
-    { id: 'routine', label: 'Low-Emission Routine' },
-    { id: 'iaq', label: 'Indoor Hacks & CADR' },
-    { id: 'chat', label: 'GenAI RAG Advisor' },
-    { id: 'community', label: 'Community Simulator' },
-    { id: 'ingest', label: 'Ingest Reports' },
-  ];
 
   return (
     <header role="banner" className="bg-slate-900/90 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md">
@@ -50,7 +55,7 @@ export const Header: React.FC = () => {
           <div className="flex items-center space-x-3">
             {/* Live AQI Badge */}
             <div
-              className={`px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1.5 shadow-sm ${getAqiColor(airQuality.aqi)}`}
+              className={`px-3 py-1 rounded-full text-xs font-bold flex items-center space-x-1.5 shadow-sm ${getAqiBadgeColor(airQuality.aqi)}`}
               role="status"
               aria-label={`Current AQI is ${airQuality.aqi}, categorized as ${airQuality.category}`}
             >
@@ -88,7 +93,7 @@ export const Header: React.FC = () => {
           className="flex space-x-1 sm:space-x-2 border-t border-slate-800/60 overflow-x-auto py-2 scrollbar-none"
         >
           <div role="tablist" aria-label="Application Sections" className="flex space-x-1 sm:space-x-2">
-            {navTabs.map((tab) => {
+            {NAV_TABS.map((tab) => {
               const isSelected = selectedTab === tab.id;
               return (
                 <button
