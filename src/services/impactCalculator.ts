@@ -133,14 +133,15 @@ function getFilterEfficiency(grade: CorsiRosenthalParams['filterGrade']): number
 /**
  * Categorizes Corsi-Rosenthal effectiveness based on achieved air changes per hour.
  */
-function evaluateAchEffectiveness(ach: number): string {
-  if (ach >= 5.0) {
+function evaluateAchEffectiveness(ach: number, targetAch: number = 4.5): string {
+  const target = targetAch > 0 ? targetAch : 4.5;
+  if (ach >= target * 1.1) {
     return 'Exceptional (Hospital-grade Clean Air Standard)';
   }
-  if (ach >= 3.5) {
+  if (ach >= target * 0.8) {
     return 'Very Good (Protects Against Severe Smog Inversion)';
   }
-  if (ach >= 2.0) {
+  if (ach >= target * 0.5) {
     return 'High (Adequate for Moderate Smog)';
   }
   return 'Moderate (Room volume requires a second auxiliary unit)';
@@ -176,7 +177,7 @@ export function calculateCorsiRosenthalCADR(params: CorsiRosenthalParams): Corsi
   const estimatedHoursToPurify = achievedAch > 0 ? Math.round((2.3 / achievedAch) * 60) / 60 : 0;
 
   const estimatedCost = params.filterGrade === 'HEPA' ? 180 : 90;
-  const effectiveness = evaluateAchEffectiveness(achievedAch);
+  const effectiveness = evaluateAchEffectiveness(achievedAch, params.targetAirChangesPerHour);
 
   return {
     achievedCadrCfm,

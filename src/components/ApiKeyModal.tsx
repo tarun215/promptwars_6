@@ -6,10 +6,9 @@ interface ApiKeyModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSaved?: () => void;
-  onKeySaved?: () => void;
 }
 
-export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSaved, onKeySaved }) => {
+export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSaved }) => {
   const config = getAppConfig();
   const [apiKeyInput, setApiKeyInput] = useState<string>(config.geminiApiKey || '');
   const [isSaved, setIsSaved] = useState<boolean>(false);
@@ -21,7 +20,6 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onSav
     setCustomApiKey(apiKeyInput);
     setIsSaved(true);
     if (onSaved) onSaved();
-    if (onKeySaved) onKeySaved();
     setTimeout(() => {
       setIsSaved(false);
       onClose();

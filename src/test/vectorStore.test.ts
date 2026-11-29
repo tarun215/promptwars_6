@@ -74,5 +74,7 @@ describe('VectorStore and Vector Mathematics', () => {
     const results = store.searchText('filter purifier fan CADR', 2);
     expect(results.length).toBeGreaterThan(0);
     expect(results[0].chunk.id).toBe('doc-1');
+    store.clear();
+    expect(store.count()).toBe(0);
   });
 });
