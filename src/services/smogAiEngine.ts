@@ -157,9 +157,13 @@ export class SmogAiEngine {
   private genAiClient: GoogleGenerativeAI | null = null;
   private readonly responseCache: LRUCache<string, string>;
   private readonly defaultModel: string;
+  private readonly temperature: number;
+  private readonly maxOutputTokens: number;
 
   constructor(options: GenAiEngineOptions = {}) {
     this.defaultModel = options.modelName || 'gemini-1.5-flash';
+    this.temperature = options.temperature ?? 0.4;
+    this.maxOutputTokens = options.maxOutputTokens ?? 1024;
     this.responseCache = new LRUCache<string, string>(50, 1000 * 60 * 15);
     this.initClient();
   }
@@ -205,7 +209,10 @@ export class SmogAiEngine {
 
     if (this.genAiClient) {
       try {
-        const model = this.genAiClient.getGenerativeModel({ model: this.defaultModel });
+        const model = this.genAiClient.getGenerativeModel({
+          model: this.defaultModel,
+          generationConfig: { temperature: this.temperature, maxOutputTokens: this.maxOutputTokens },
+        });
         const prompt = constructRoutinePrompt(profile, reading, groundingDocs);
         const result = await model.generateContent(prompt);
         const text = result.response.text();
@@ -274,7 +281,10 @@ export class SmogAiEngine {
     let answer = '';
     if (this.genAiClient) {
       try {
-        const model = this.genAiClient.getGenerativeModel({ model: this.defaultModel });
+        const model = this.genAiClient.getGenerativeModel({
+          model: this.defaultModel,
+          generationConfig: { temperature: this.temperature, maxOutputTokens: this.maxOutputTokens },
+        });
         const groundingText = groundingDocs.map((d, i) => `[Source ${i + 1}: ${d.sourceTitle}]\n${d.content}`).join('\n\n');
         const prompt = `You are SmogShield AI, an atmospheric and health expert.
 Family in ${profile.city} (AQI: ${reading.aqi}, PM2.5: ${reading.pm25} µg/m³, Inversion: ${reading.inversionAlert}).

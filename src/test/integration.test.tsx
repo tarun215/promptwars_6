@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import App from '../App';
 import { SmogAppProvider } from '../context/SmogAppContext';
 import { Header } from '../components/Header';
 import { DashboardOverview } from '../components/DashboardOverview';
 
 describe('App & Component Integration Tests', () => {
-  it('renders accessible semantic landmarks and skip link', () => {
-    render(<App />);
+  it('renders accessible semantic landmarks and skip link', async () => {
+    await act(async () => {
+      render(<App />);
+    });
 
     const skipLink = screen.getByText(/skip to main content/i);
     expect(skipLink).toBeInTheDocument();
@@ -18,12 +20,14 @@ describe('App & Component Integration Tests', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('renders all main navigation tabs with proper ARIA attributes', () => {
-    render(
-      <SmogAppProvider>
-        <Header />
-      </SmogAppProvider>
-    );
+  it('renders all main navigation tabs with proper ARIA attributes', async () => {
+    await act(async () => {
+      render(
+        <SmogAppProvider>
+          <Header />
+        </SmogAppProvider>
+      );
+    });
 
     const tablist = screen.getByRole('tablist', { name: /application sections/i });
     expect(tablist).toBeInTheDocument();
@@ -37,11 +41,13 @@ describe('App & Component Integration Tests', () => {
   });
 
   it('renders dashboard with AQI gauge and thermal inversion warning', async () => {
-    render(
-      <SmogAppProvider>
-        <DashboardOverview />
-      </SmogAppProvider>
-    );
+    await act(async () => {
+      render(
+        <SmogAppProvider>
+          <DashboardOverview />
+        </SmogAppProvider>
+      );
+    });
 
     expect(screen.getByText(/air quality index/i)).toBeInTheDocument();
     expect(screen.getByText(/active winter thermal inversion/i)).toBeInTheDocument();
@@ -49,10 +55,14 @@ describe('App & Component Integration Tests', () => {
   });
 
   it('switches navigation tabs and updates view seamlessly', async () => {
-    render(<App />);
+    await act(async () => {
+      render(<App />);
+    });
 
     const routineTab = screen.getByRole('tab', { name: /low-emission routine/i });
-    fireEvent.click(routineTab);
+    await act(async () => {
+      fireEvent.click(routineTab);
+    });
 
     await waitFor(() => {
       const panel = document.getElementById('tabpanel-routine');

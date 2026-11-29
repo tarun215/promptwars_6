@@ -18,9 +18,6 @@ export function getAppConfig(): AppConfig {
 
   return {
     geminiApiKey: effectiveKey,
-    isStreamingEnabled: import.meta.env.VITE_ENABLE_GENAI_STREAMING === 'true',
-    selectedCity: import.meta.env.VITE_DEFAULT_CITY || 'Delhi-NCR',
-    debugMode: import.meta.env.MODE === 'development',
   };
 }
 

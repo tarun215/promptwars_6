@@ -10,7 +10,6 @@ export interface MetricCardProps {
   trendPositive?: boolean;
   statusLabel?: string;
   statusClass?: string;
-  accentColor?: string;
   icon?: React.ReactNode;
   footer?: React.ReactNode;
 }

@@ -95,7 +95,7 @@ export interface CorsiRosenthalResult {
 export interface DocumentChunk {
   id: string;
   sourceTitle: string;
-  sourceCategory: 'who_guidelines' | 'inversion_safety' | 'iaq_mitigation' | 'sustainable_transit' | 'user_upload';
+  sourceCategory: 'who_guidelines' | 'inversion_safety' | 'iaq_mitigation' | 'sustainable_transit';
   content: string;
   vector?: Float32Array;
   metadata?: Record<string, string | number | boolean>;
@@ -148,7 +148,4 @@ export interface CryptoEncryptedPayload {
 
 export interface AppConfig {
   geminiApiKey: string;
-  isStreamingEnabled: boolean;
-  selectedCity: string;
-  debugMode: boolean;
 }
